@@ -8,7 +8,7 @@ import { ChatLog } from "./assistant/chat-log";
 
 const SUGGESTIONS = [
   "Is it safe for my kids to play outside this evening?",
-  "When should I open the windows today?",
+  "When should I open the windows?",
   "Which mask actually works for this smog?",
 ];
 
@@ -16,7 +16,7 @@ interface AssistantChatProps {
   household: Household;
 }
 
-/** Questions about today's air and plan. New replies are announced through a polite live region. */
+/** Questions about the planned day's air and plan. New replies are announced through a polite live region. */
 export function AssistantChat({ household }: AssistantChatProps): JSX.Element {
   const { turns, busy, error, notice, send, announcement } = useAssistantChat(household);
   const ask = (message: string): void => {

@@ -1,6 +1,6 @@
 import { describeSaving, type AirPlan } from "@/lib/air/plan";
 import type { Household } from "@/lib/air/profile";
-import { friendlyTime } from "@/lib/air/time";
+import { friendlyTime, weekdayName } from "@/lib/air/time";
 
 /** Reference figures the model may mention, each with the source it comes from. */
 export const REFERENCE_FACTS: readonly string[] = [
@@ -45,8 +45,8 @@ function householdFacts(household: Household): string[] {
 export function planFacts(plan: AirPlan, household: Household): string[] {
   const { day, baseline, improved, saved } = plan;
   return [
-    `Place: ${plan.place.name}. Date: ${plan.date}.`,
-    `Average PM2.5 today: ${round(day.mean)} µg/m³, ${day.whoMultiple.toFixed(1)} times the WHO daily guideline. Worst band: ${day.worst.label}.`,
+    `Place: ${plan.place.name}. Planned day: ${weekdayName(plan.date)} (${plan.date}).`,
+    `Average PM2.5 on ${weekdayName(plan.date)}: ${round(day.mean)} µg/m³, ${day.whoMultiple.toFixed(1)} times the WHO daily guideline. Worst band: ${day.worst.label}.`,
     `Peak: ${round(day.facts.peakPm25)} µg/m³ at ${friendlyTime(day.facts.peakAt)}. Cleanest daytime hour: ${round(day.facts.ventilatePm25)} µg/m³ at ${friendlyTime(day.facts.ventilateAt)}.`,
     `Usual day: ${round(baseline.total.doseUg)} µg of PM2.5 inhaled, about ${baseline.total.cigarettes.toFixed(1)} cigarettes.`,
     `Shifted day: ${round(improved.total.doseUg)} µg inhaled, about ${improved.total.cigarettes.toFixed(1)} cigarettes. Saved ${round(saved.doseUg)} µg (${round(saved.share * 100)}%).`,

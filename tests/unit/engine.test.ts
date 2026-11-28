@@ -10,7 +10,7 @@ import {
   inhalationRate,
   PURIFIER_REDUCTION,
 } from "@/lib/air/science";
-import { clock, friendlyTime, overlaps, parseClock } from "@/lib/air/time";
+import { clock, friendlyTime, overlaps, parseClock, weekdayName } from "@/lib/air/time";
 import { DELHI_DATE, delhiDay, flatDay, makeHousehold } from "../fixtures";
 
 const MONDAY = "2026-11-30";
@@ -26,6 +26,13 @@ const block = (overrides: Partial<Activity> = {}): Activity => ({
   setting: "outdoor",
   purifier: false,
   ...overrides,
+});
+
+describe("weekdayName", () => {
+  it("names the planned day without depending on the server time zone", () => {
+    expect(weekdayName("2026-11-29")).toBe("Sunday");
+    expect(weekdayName("2026-11-30")).toBe("Monday");
+  });
 });
 
 describe("science constants", () => {

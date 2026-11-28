@@ -2,7 +2,7 @@
 
 **AirShift** is a GenAI assistant that helps families get through winter smog. It reads the live hourly PM2.5 forecast for your place, then re-times your day around it: the workout, the walk, the commute, when the windows open. It tailors indoor air hacks and low-emission choices to your home and lifestyle, and shows exactly how much smoke each choice keeps out of your lungs.
 
-**Live:** https://airshift.vercel.app · **Challenge:** PromptWars Virtual, Challenge 6, Urban Air Quality Assistant
+**Live:** https://airshift-app.vercel.app · **Challenge:** PromptWars Virtual, Challenge 6, Urban Air Quality Assistant
 
 > A Delhi family's Sunday on the real 29 Nov 2026 forecast: the usual day breathes in **1,372 µg** of PM2.5. The shifted day, with the same routine, breathes in **732 µg**. That is 47% less, about 3.5 cigarettes' worth of smoke.
 

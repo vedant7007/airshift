@@ -48,3 +48,15 @@ export function parseClock(value: string): number | null {
 export function overlaps(a: readonly [number, number], b: readonly [number, number]): boolean {
   return a[0] < b[1] && b[0] < a[1];
 }
+
+/**
+ * English weekday name for a calendar date, e.g. "Sunday" for 2026-11-29. Plans are often read
+ * the evening before, so copy names the day instead of saying "today".
+ * @param date - YYYY-MM-DD.
+ */
+export function weekdayName(date: string): string {
+  return new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", {
+    weekday: "long",
+    timeZone: "UTC",
+  });
+}

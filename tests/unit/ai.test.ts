@@ -51,7 +51,10 @@ describe("number guard", () => {
 describe("facts", () => {
   it("states every engine number the model may repeat", () => {
     const facts = planFacts(plan, household);
-    expect(facts[1]).toMatch(/Average PM2.5 today: 173 µg\/m³, 11.6 times the WHO daily guideline/);
+    expect(facts[0]).toMatch(/Planned day: [A-Z][a-z]+day \(\d{4}-\d{2}-\d{2}\)/);
+    expect(facts[1]).toMatch(
+      /Average PM2.5 on [A-Z][a-z]+day: 173 µg\/m³, 11.6 times the WHO daily guideline/,
+    );
     expect(facts.some((fact) => fact.startsWith("Change retime-exercise (in the plan)"))).toBe(
       true,
     );
@@ -224,7 +227,7 @@ describe("coachPlan", () => {
       delhiDay(),
     );
     const coaching = engineCoaching(clean);
-    expect(coaching.headline).toMatch(/Air today is severe at its worst/);
+    expect(coaching.headline).toMatch(/^Air on [A-Z][a-z]+day is severe at its worst$/);
     expect(coaching.briefing).toMatch(/already sits in the cleanest hours/);
   });
 });

@@ -121,7 +121,7 @@ function moveIndoors(context: OptimiseContext, fixed: Activity[]): Change[] {
     changes.push({
       id: `indoors-${activity.id}`,
       kind: "indoors",
-      title: `Do your ${activity.label.replace(/\s*outdoors/i, "").toLowerCase()} indoors today`,
+      title: `Do your ${activity.label.replace(/\s*outdoors/i, "").toLowerCase()} indoors instead`,
       reason: `Even at the cleanest workable time, outdoor PM2.5 is ${String(Math.round(exposure.outdoorMean))} µg/m³, and hard breathing pulls more of it in. Indoors with windows shut you breathe about ${String(Math.round(inside.breathedMean))} µg/m³.`,
       doseBeforeUg: exposure.doseUg,
       doseAfterUg: after,

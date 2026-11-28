@@ -28,7 +28,7 @@ export function ChatComposer({ busy, onAsk }: ChatComposerProps): JSX.Element {
         value={draft}
         maxLength={LIMITS.chatMessageMax}
         onChange={(event) => setDraft(event.target.value)}
-        placeholder="Ask about today's air"
+        placeholder="Ask about this day's air"
         autoComplete="off"
       />
       <button type="submit" className="btn btn-ink" disabled={busy || draft.trim() === ""}>

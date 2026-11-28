@@ -20,7 +20,7 @@ export function CoachingCard({ coaching, status }: CoachingCardProps): JSX.Eleme
   return (
     <section aria-labelledby="coach-title" className="slip p-6">
       <p className="eyebrow flex flex-wrap items-center gap-2">
-        Today&rsquo;s briefing
+        Your briefing
         <span className="rounded-full border border-ink px-2 py-0.5 tracking-normal normal-case">
           {coaching.source === "ai"
             ? `Words by ${coaching.by} · numbers by AirShift`

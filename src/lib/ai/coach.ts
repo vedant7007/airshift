@@ -4,6 +4,7 @@ import { errorMessage } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import type { AirPlan } from "@/lib/air/plan";
 import type { Household } from "@/lib/air/profile";
+import { weekdayName } from "@/lib/air/time";
 import { countInjectionAttempts } from "@/lib/security/prompt-defense";
 import { TtlLruCache } from "./cache";
 import { planFacts } from "./facts";
@@ -74,12 +75,15 @@ export const ENGINE_NAME = "the AirShift engine";
 export function engineCoaching(plan: AirPlan): Coaching {
   const lead = plan.changes.find((change) => change.applied);
   const percent = Math.round(plan.saved.share * 100);
+  const day = weekdayName(plan.date);
   return {
-    headline: lead ? lead.title : `Air today is ${plan.day.worst.label.toLowerCase()} at its worst`,
+    headline: lead
+      ? lead.title
+      : `Air on ${day} is ${plan.day.worst.label.toLowerCase()} at its worst`,
     briefing:
       percent > 0
-        ? `Today's air averages ${String(Math.round(plan.day.mean))} µg/m³ of PM2.5, ${plan.day.whoMultiple.toFixed(1)} times the WHO daily guideline. The plan below keeps your routine but moves it into cleaner hours and cleaner air, cutting what you breathe in by ${String(percent)}%.`
-        : `Today's air averages ${String(Math.round(plan.day.mean))} µg/m³ of PM2.5. Your routine already sits in the cleanest hours available, so the tips below are where the gains are.`,
+        ? `${day}'s air averages ${String(Math.round(plan.day.mean))} µg/m³ of PM2.5, ${plan.day.whoMultiple.toFixed(1)} times the WHO daily guideline. The plan below keeps your routine but moves it into cleaner hours and cleaner air, cutting what you breathe in by ${String(percent)}%.`
+        : `${day}'s air averages ${String(Math.round(plan.day.mean))} µg/m³ of PM2.5. Your routine already sits in the cleanest hours available, so the tips below are where the gains are.`,
     whys: Object.fromEntries(plan.changes.map((change) => [change.id, change.reason])),
     source: "engine",
     by: ENGINE_NAME,

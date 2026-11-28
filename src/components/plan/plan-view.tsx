@@ -55,8 +55,8 @@ export function PlanView({ plan, household, response, ...actions }: PlanViewProp
         <ChangesList changes={plan.changes} whys={response.coaching.whys} />
         <TipsList
           id="tips-title"
-          title="Indoor air, today"
-          intro="Matched to your home and to today's forecast."
+          title="Indoor air"
+          intro="Matched to your home and to this day's forecast."
           tips={plan.tips}
         />
         {plan.emissions && <EmissionsPanel report={plan.emissions} />}

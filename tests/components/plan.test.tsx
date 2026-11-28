@@ -72,7 +72,7 @@ describe("PlanView", () => {
     for (const name of [
       "Breath ledger",
       "What to change, and why",
-      "Indoor air, today",
+      "Indoor air",
       "Cut the smog itself",
       "Your commute’s smoke",
       "Ask AirShift",
@@ -239,8 +239,8 @@ describe("EmissionsPanel", () => {
 describe("TipsList", () => {
   it("renders each tip with its evidence label", () => {
     const plan = buildPlan(makeHousehold(), DELHI_DATE, delhiDay());
-    render(<TipsList id="tips" title="Indoor air, today" intro="Matched." tips={plan.tips} />);
-    const section = screen.getByRole("region", { name: "Indoor air, today" });
+    render(<TipsList id="tips" title="Indoor air" intro="Matched." tips={plan.tips} />);
+    const section = screen.getByRole("region", { name: "Indoor air" });
     const items = within(section).getAllByRole("listitem");
     expect(items).toHaveLength(plan.tips.length);
     plan.tips.forEach((tip, index) => {

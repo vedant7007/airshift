@@ -17,7 +17,7 @@ export function Savings({ plan }: { plan: AirPlan }): JSX.Element {
           →
         </span>
         <span className="data text-5xl text-sky">{ug(improved.total.doseUg)}</span>
-        <span className="text-muted">µg of PM2.5 breathed in today</span>
+        <span className="text-muted">µg of PM2.5 breathed in over the day</span>
       </p>
       <p className="mt-4 text-lg">
         <span className="data font-medium">{Math.round(saved.share * 100)}% less</span>, about{" "}
