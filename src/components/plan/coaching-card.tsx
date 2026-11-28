@@ -1,0 +1,44 @@
+import type { JSX } from "react";
+import type { Coaching, PlanResponse } from "@/lib/client/api";
+
+/** Plain-language notices for the AI states a user should know about. */
+export const AI_STATUS_NOTICES: Partial<Record<PlanResponse["ai"], string>> = {
+  exhausted:
+    "AI explanations are resting: today's AI allowance is used up. Every number and recommendation is unchanged; these words come from the AirShift engine. AI is back after midnight UTC.",
+  error:
+    "The AI service did not respond, so the AirShift engine wrote this briefing. Every number is unchanged.",
+};
+
+interface CoachingCardProps {
+  coaching: Coaching;
+  status: PlanResponse["ai"];
+}
+
+/** The personal briefing. The badge says honestly who wrote the words. */
+export function CoachingCard({ coaching, status }: CoachingCardProps): JSX.Element {
+  const notice = AI_STATUS_NOTICES[status];
+  return (
+    <section aria-labelledby="coach-title" className="slip p-6">
+      <p className="eyebrow flex flex-wrap items-center gap-2">
+        Today&rsquo;s briefing
+        <span className="rounded-full border border-ink px-2 py-0.5 tracking-normal normal-case">
+          {coaching.source === "ai"
+            ? `Words by ${coaching.by} · numbers by AirShift`
+            : `Written by ${coaching.by}`}
+        </span>
+      </p>
+      <h2 id="coach-title" className="display mt-3 text-3xl sm:text-4xl">
+        {coaching.headline}
+      </h2>
+      <p className="mt-3 text-lg">{coaching.briefing}</p>
+      {notice && (
+        <p
+          role="status"
+          className="mt-4 rounded-xl border border-ember bg-ember-soft p-3 text-sm font-medium text-ink"
+        >
+          {notice}
+        </p>
+      )}
+    </section>
+  );
+}
