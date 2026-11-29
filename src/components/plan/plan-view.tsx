@@ -14,6 +14,7 @@ import { HourlyTable } from "./hourly-table";
 import { Ledger } from "./ledger";
 import { MethodNotes } from "./method-notes";
 import { PlanHeader } from "./plan-header";
+import { SectionNav } from "./section-nav";
 import { TipsList } from "./tips-list";
 
 interface PlanViewProps {
@@ -52,6 +53,7 @@ export function PlanView({
   return (
     <article aria-labelledby="plan-title">
       <PlanHeader plan={plan} response={response} {...actions} />
+      <SectionNav />
       <div className="mx-auto grid max-w-6xl gap-10 px-5 py-10">
         {message !== "" && (
           <p

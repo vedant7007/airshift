@@ -6,6 +6,7 @@ import { WHO_PM25_24H } from "@/lib/air/science";
 import { cleanestWindow, type HourWindow, windowLabel, worstWindow } from "@/lib/air/windows";
 import type { LiveAir } from "@/hooks/use-live-air";
 import type { AirResponse } from "@/lib/client/api";
+import { CountUp } from "@/components/ui/count-up";
 import { BAND_ADVICE } from "./advice";
 import { HourStrip } from "./hour-strip";
 
@@ -65,11 +66,11 @@ function AirNowReading({ place, air }: { place: Place; air: AirResponse }): JSX.
   const mean = air.hourly.reduce((sum, value) => sum + value, 0) / air.hourly.length;
   const aqi = air.current?.usAqi ?? null;
   return (
-    <div>
+    <div className="fade-up">
       <div className="px-5 pt-5 pb-4" style={{ background: BAND_SOFT[band.band] }}>
         <p className="text-sm font-medium text-muted">{place.name}</p>
         <p className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <span className="num text-6xl font-bold">{round(reading)}</span>
+          <CountUp value={reading} from={0} className="num text-6xl font-bold" />
           <span className="text-base font-medium">µg/m³ PM2.5</span>
           <span className="rounded-full bg-ink px-3 py-1 text-sm font-semibold text-white">
             {band.label}
@@ -82,7 +83,12 @@ function AirNowReading({ place, air }: { place: Place; air: AirResponse }): JSX.
         </p>
       </div>
       <div className="px-5 pt-4 pb-5">
-        <HourStrip hourly={air.hourly} nowHour={air.hour} label={stripLabel(best, worst)} />
+        <HourStrip
+          hourly={air.hourly}
+          nowHour={air.hour}
+          label={stripLabel(best, worst)}
+          explorable
+        />
         <dl className="mt-5 grid gap-3 sm:grid-cols-2">
           {best && <WindowFact title="Best time to be outside" window={best} />}
           {worst && <WindowFact title="Worst air today" window={worst} />}

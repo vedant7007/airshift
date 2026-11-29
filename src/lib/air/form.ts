@@ -206,3 +206,76 @@ export function orderedErrors(errors: Record<string, string>): [string, string][
 
 /** DOM id of the control for a field key. */
 export const fieldId = (key: string): string => `field-${key.replace(/\./g, "-")}`;
+
+/** A ready-made household to start from; the visitor then adjusts the details. */
+export interface FormPreset {
+  id: string;
+  label: string;
+  values: Partial<FormState>;
+}
+
+/** Common Indian city households, so most people only need to tweak a field or two. */
+export const FORM_PRESETS: readonly FormPreset[] = [
+  {
+    id: "commuter",
+    label: "Office commuter",
+    values: {
+      commuteMode: "two-wheeler",
+      commuteKm: "12",
+      leaveAt: "09:00",
+      returnAt: "18:30",
+      exercises: true,
+      exerciseAt: "06:30",
+      eveningWalk: false,
+    },
+  },
+  {
+    id: "school",
+    label: "Family with school kids",
+    values: {
+      children: true,
+      schoolRun: true,
+      commuteMode: "car",
+      commuteKm: "10",
+      carOccupants: "2",
+      exercises: false,
+      eveningWalk: true,
+    },
+  },
+  {
+    id: "elder",
+    label: "Older parent at home",
+    values: {
+      age: "older",
+      olderAdults: true,
+      commutes: false,
+      exercises: true,
+      exerciseAt: "07:00",
+      exerciseMinutes: "30",
+      eveningWalk: true,
+    },
+  },
+  {
+    id: "outdoor",
+    label: "Works outdoors",
+    values: {
+      worksOutdoors: true,
+      commuteMode: "cycle",
+      commuteKm: "5",
+      leaveAt: "08:00",
+      returnAt: "17:00",
+      daysPerWeek: "6",
+      exercises: false,
+      eveningWalk: false,
+    },
+  },
+];
+
+/**
+ * The form for a preset: the defaults with the preset's values, keeping the visitor's notes.
+ * @param preset - the preset chosen.
+ * @param current - the form as it is now.
+ */
+export function applyPreset(preset: FormPreset, current: FormState): FormState {
+  return { ...DEFAULT_FORM, ...preset.values, place: current.place, notes: current.notes };
+}

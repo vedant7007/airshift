@@ -278,3 +278,42 @@ select.field {
     display: none !important;
   }
 }
+
+/* A moved block slides from its usual time to its new one. */
+@keyframes slide-from {
+  from {
+    left: var(--from);
+    filter: saturate(0.4);
+  }
+}
+.slide-in {
+  animation: slide-from 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.25s both;
+}
+
+/* Entrance for content that appears after loading. */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.fade-up {
+  animation: fade-up 420ms ease-out both;
+}
+
+.hour-range {
+  accent-color: var(--color-brand);
+  height: 1.75rem;
+  cursor: pointer;
+}
+
+h2[id] {
+  scroll-margin-top: 8.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide-in,
+  .fade-up {
+    animation: none !important;
+  }
+}

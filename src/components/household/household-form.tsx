@@ -2,7 +2,9 @@
 
 import { type JSX, type SubmitEvent, useEffect, useRef, useState } from "react";
 import {
+  applyPreset,
   DEFAULT_FORM,
+  FORM_PRESETS,
   type FormState,
   orderedErrors,
   toFormState,
@@ -80,6 +82,12 @@ export function HouseholdForm({
           ref={summaryRef}
           entries={orderedErrors({ ...serverErrors, ...clientErrors })}
         />
+        <Presets
+          onPick={(index) => {
+            const preset = FORM_PRESETS[index];
+            if (preset) setForm((previous) => applyPreset(preset, previous));
+          }}
+        />
         <WhoSection form={form} errors={errors} update={update} />
         <DaySection form={form} errors={errors} update={update} />
         <HomeSection form={form} errors={errors} update={update} />
@@ -100,6 +108,38 @@ function SubmitBar({ busy }: { busy: boolean }): JSX.Element {
           ? "Fetching the live forecast and planning your day."
           : "Takes a few seconds. Nothing is stored on our server."}
       </p>
+    </div>
+  );
+}
+
+/** One tap to start from a typical household. Fills the form; nothing is submitted. */
+function Presets({ onPick }: { onPick: (index: number) => void }): JSX.Element {
+  const [picked, setPicked] = useState<number | null>(null);
+  return (
+    <div role="group" aria-labelledby="presets-label" className="rounded-xl bg-page p-4">
+      <p id="presets-label" className="label">
+        Quick start: pick the closest, then adjust
+      </p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {FORM_PRESETS.map((preset, index) => (
+          <button
+            key={preset.id}
+            type="button"
+            aria-pressed={picked === index}
+            className={`min-h-11 rounded-full border px-4 py-2 text-sm font-semibold ${
+              picked === index
+                ? "border-brand bg-brand text-white"
+                : "border-line bg-card hover:border-ink"
+            }`}
+            onClick={() => {
+              setPicked(index);
+              onPick(index);
+            }}
+          >
+            {preset.label}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

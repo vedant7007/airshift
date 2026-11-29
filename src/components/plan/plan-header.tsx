@@ -6,6 +6,7 @@ import type { AirPlan } from "@/lib/air/plan";
 import type { Place } from "@/lib/air/profile";
 import { cleanestWindow, windowLabel, worstWindow } from "@/lib/air/windows";
 import type { PlanResponse } from "@/lib/client/api";
+import { CountUp } from "@/components/ui/count-up";
 import { DayPicker } from "./day-picker";
 
 interface PlanHeaderProps {
@@ -79,7 +80,7 @@ function Summary({
   const worst = worstWindow(plan.hourly);
   const percent = Math.round(plan.saved.share * 100);
   return (
-    <dl className="mt-6 grid gap-3 md:grid-cols-3">
+    <dl className="fade-up mt-6 grid gap-3 md:grid-cols-3">
       <div className="rounded-xl p-4" style={{ background: BAND_SOFT[plan.day.worst.band] }}>
         <dt className="text-sm font-semibold">Air that day</dt>
         <dd className="mt-1">
@@ -104,7 +105,12 @@ function Summary({
       <div className="card border-brand p-4">
         <dt className="text-sm font-semibold">You breathe in</dt>
         <dd className="mt-1">
-          <span className="num text-3xl font-bold text-brand">{percent}% less</span>
+          <CountUp
+            value={percent}
+            from={0}
+            format={(value) => `${String(Math.round(value))}% less`}
+            className="num text-3xl font-bold text-brand"
+          />
         </dd>
         <dd className="hint">
           {ug(plan.baseline.total.doseUg)} → {ug(plan.improved.total.doseUg)} µg of PM2.5, about{" "}
