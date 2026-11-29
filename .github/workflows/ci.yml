@@ -29,6 +29,10 @@ jobs:
         run: npm run format:check
       - name: Lint
         run: npm run lint
+      - name: Duplicate code check
+        run: npm run lint:dup
+      - name: Unused files, exports and dependencies
+        run: npm run lint:unused
       - name: Typecheck
         run: npm run typecheck
       - name: Test with coverage

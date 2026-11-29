@@ -30,8 +30,11 @@
     "test:coverage": "vitest run --coverage",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "verify": "npm run format:check && npm run lint && npm run typecheck && npm run test:coverage && npm run build && npm run e2e",
-    "e2e": "playwright test"
+    "verify": "npm run format:check && npm run lint && npm run lint:dup && npm run lint:unused && npm run typecheck && npm run test:coverage && npm run build && npm run e2e",
+    "e2e": "playwright test",
+    "lint:dup": "jscpd",
+    "lint:unused": "knip",
+    "prepare": "husky || true"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.14.0",
@@ -60,7 +63,12 @@
     "eslint-config-next": "16.4.6",
     "eslint-config-prettier": "10.1.8",
     "eslint-plugin-jsx-a11y": "6.10.2",
+    "husky": "9.1.7",
+    "jscpd": "4.3.0",
     "jsdom": "29.1.1",
+    "knip": "5.88.1",
+    "lint-staged": "16.4.0",
+    "postcss": "8.5.32",
     "prettier": "3.9.9",
     "tailwindcss": "4.3.3",
     "typescript": "5.9.3",
@@ -70,5 +78,14 @@
   },
   "engines": {
     "node": ">=22"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,mjs}": [
+      "eslint --max-warnings=0",
+      "prettier --check"
+    ],
+    "*.{json,md,css,yml}": [
+      "prettier --check"
+    ]
   }
 }

@@ -1,0 +1,9 @@
+{
+  "path": ["src"],
+  "minLines": 5,
+  "minTokens": 50,
+  "threshold": 1,
+  "reporters": ["console"],
+  "ignore": ["**/*.json"],
+  "absolute": false
+}
