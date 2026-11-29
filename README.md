@@ -56,10 +56,10 @@ Open-Meteo (CAMS) ─▶ forecast day ─▶ engine (dose model, optimiser, tips
 
 ## Quality
 
-- **Code quality:** TypeScript strict with `noUncheckedIndexedAccess`; type-aware ESLint (`typescript-eslint` strict and stylistic type-checked: explicit return types on exports, no unsafe `any`, exhaustive switches), the strict `jsx-a11y` rule set, and size limits (complexity 12, 70 lines and 15 statements per function, 300 lines per file). Prettier and `.editorconfig` checked in CI. Pure engine, pluggable AI providers, injected dependencies, no type assertions on external data. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and the [ADRs](docs/adr).
+- **Code quality:** TypeScript strict with `noUncheckedIndexedAccess`; type-aware ESLint (`typescript-eslint` strict and stylistic type-checked: explicit return types on exports, no unsafe `any`, exhaustive switches), the strict `jsx-a11y` rule set, and size limits (complexity 12, 70 lines and 15 statements per function, 300 lines per file). Duplicate-code detection (`jscpd`, 0 clones) and unused-code detection (`knip`: no dead files, exports or dependencies) run in CI; Husky + lint-staged lint and format-check every commit. Shared formatting lives in one module (`src/lib/format.ts`). Prettier and `.editorconfig` checked in CI. Pure engine, pluggable AI providers, injected dependencies, no type assertions on external data. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and the [ADRs](docs/adr).
 - **Security:** nonce CSP with `strict-dynamic`, HSTS preload, COOP/CORP, strict Permissions-Policy, same-origin checks, per-client rate limits on every route, body caps, prompt-injection fencing, the number guard, Zod everywhere, `server-only` secrets, CodeQL and Dependabot. See [SECURITY.md](SECURITY.md).
 - **Efficiency:** forecast cache (15 min, coordinates rounded to about 1 km), place cache (24 h), coaching cache, debounced search with cancellation, the plan recomputed locally from 24 numbers instead of shipping a large payload, self-hosted fonts.
-- **Testing:** unit, API and component suites with coverage thresholds enforced (`npm run test:coverage`), plus Playwright end-to-end tests on desktop and mobile in a network-free sample mode, with axe accessibility scans.
+- **Testing:** 281 unit, API and component tests (99.7% lines, 95.1% branches) with coverage thresholds enforced (`npm run test:coverage`), plus 34 Playwright end-to-end tests on desktop and mobile in a network-free sample mode, with axe accessibility scans.
 - **Accessibility:** WCAG 2.1 AA: semantic landmarks, skip link, WAI-ARIA combobox, labelled fields with visible labels, error summary with focus and links, focus moved to results, live regions for chat, charts described in text, timeline blocks read as lists, an hour-by-hour table, colour never used alone, reduced-motion support, AA contrast checked for every pairing.
 
 ## Run it
@@ -68,7 +68,7 @@ Open-Meteo (CAMS) ─▶ forecast day ─▶ engine (dose model, optimiser, tips
 npm ci
 cp .env.example .env.local   # optional: add ANTHROPIC_API_KEY (or GEMINI_API_KEY)
 npm run dev                  # http://localhost:3000
-npm run verify               # format, lint, typecheck, tests with coverage, build, e2e
+npm run verify               # format, lint, duplicates, unused code, typecheck, tests with coverage, build, e2e
 ```
 
 Without a key everything still works: the engine writes the briefing and answers chat from rule-based topics.
