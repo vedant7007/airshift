@@ -1,10 +1,26 @@
-# AirShift · shift your day to cleaner air
+# AirShift · know when the air is safe to step out
+
+[![Live](https://img.shields.io/badge/live-airshift--app.vercel.app-0d5c4f)](https://airshift-app.vercel.app)
+[![CI](https://github.com/vedant7007/airshift/actions/workflows/ci.yml/badge.svg)](https://github.com/vedant7007/airshift/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/vedant7007/airshift/actions/workflows/codeql.yml/badge.svg)](https://github.com/vedant7007/airshift/actions/workflows/codeql.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 **AirShift** tells families when the air is safe to step out. Open it and it shows the air right now where you are, plus the best and worst hours today. Describe a usual day and it re-times that day around the hourly PM2.5 forecast: the workout, the walk, the commute, when the windows open. It tailors indoor air fixes and low-emission choices to your home and lifestyle, shows how much smoke each choice keeps out of your lungs, and Claude explains it all in plain words.
 
 **Live:** https://airshift-app.vercel.app · **Challenge:** PromptWars Virtual, Challenge 6, Urban Air Quality Assistant
 
 > A Delhi family's Sunday on the real 29 Nov 2026 forecast: the usual day breathes in **1,372 µg** of PM2.5. The shifted day, with the same routine, breathes in **732 µg**. That is 47% less, about 3.5 cigarettes' worth of smoke.
+
+| Live air for your city                                              | Your cleaner day                                            |
+| ------------------------------------------------------------------- | ----------------------------------------------------------- |
+| ![Landing page with live air](docs/screenshots/desktop-landing.png) | ![Plan with AI briefing](docs/screenshots/desktop-plan.png) |
+
+![Before and after timeline](docs/screenshots/desktop-timeline.png)
+
+<p align="center">
+  <img src="docs/screenshots/mobile-landing.png" alt="Mobile landing" width="260" />
+  <img src="docs/screenshots/mobile-plan.png" alt="Mobile plan" width="260" />
+</p>
 
 ## What it does
 
@@ -21,6 +37,9 @@
 - **Air right now, before any typing.** The landing page guesses your city from the network (Vercel's city headers, never stored), shows the live reading, what it means for a family, and the cleanest and dirtiest hours today.
 - **Before and after on one timeline.** Your usual day and your shifted day sit on the same 24-hour axis under the hourly smog bars, so you can see the workout move out of the dirty morning.
 - **Three answers first.** The plan opens with the air that day, the best time to be outside, and how much less you breathe in.
+- **Check any hour.** Hover, tap or slide across the day's bars to read any hour's PM2.5 and band; moved activities slide into their new times on the timeline.
+- **Quick start.** Four typical households (office commuter, school family, older parent, outdoor worker) fill the form in one tap.
+- **Installable.** Web app manifest and icons, so it can sit on a phone's home screen.
 - **The number guard.** The AI writes the words; the engine owns every figure. Any generated sentence with a number the engine did not compute is thrown away.
 
 ## How it works

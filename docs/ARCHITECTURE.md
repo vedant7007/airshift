@@ -22,7 +22,8 @@ page.tsx (server) ── Vercel city headers ─▶ approximate place, passed to
 
 ```
 src/
-  app/              layout (CSP nonce), page, API routes
+  app/              layout (CSP nonce), page, API routes, icon, manifest, share image,
+                    robots and sitemap
   proxy.ts          per-request nonce Content-Security-Policy
   components/
     landing/        hero (what it does, location, live air) and how it works
@@ -31,7 +32,7 @@ src/
     household/      three-step form: labelled fields, option tiles, place combobox, errors
     plan/           header and summary, day picker, before/after timeline, ledger, changes,
                     tips, emissions, hourly table, assistant, method notes
-  hooks/            useAirShift, useLiveAir, usePlaceSearch, useCombobox, useGeolocation, useAssistantChat,
+  hooks/            useAirShift, useLiveAir, useCountUp, useInView, usePlaceSearch, useCombobox, useGeolocation, useAssistantChat,
                     usePersistentState
   lib/
     air/            the engine: science constants, bands, forecast parsing, time, exposure,
