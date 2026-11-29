@@ -11,7 +11,19 @@ export const metadata: Metadata = {
   description:
     "Know when the air is safe to step out. AirShift reads the hourly smog forecast for your city and plans your family's day around it, with indoor air fixes, greener travel and the pollution each change saves.",
   applicationName: "AirShift",
-  icons: { icon: "/icon.svg" },
+  metadataBase: new URL("https://airshift-app.vercel.app"),
+  keywords: ["air quality", "PM2.5", "smog", "AQI", "pollution", "Delhi smog", "AI assistant"],
+  openGraph: {
+    title: "AirShift: know when the air is safe to step out",
+    description:
+      "Live hourly smog forecast for your city, a cleaner plan for your family's day, and the pollution each change saves.",
+    url: "/",
+    siteName: "AirShift",
+    type: "website",
+    locale: "en_IN",
+  },
+  twitter: { card: "summary_large_image" },
+  appleWebApp: { title: "AirShift", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
