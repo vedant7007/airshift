@@ -3,9 +3,12 @@ import type { TextModel } from "@/lib/ai/model";
 import { ProviderError } from "@/lib/air/provider";
 import { MAX_BODY_BYTES } from "@/lib/http/api";
 import {
+  createAirHandler,
   createAssistantHandler,
   createPlacesHandler,
   createPlanHandler,
+  createReverseHandler,
+  parseCoordinates,
 } from "@/lib/http/handlers";
 import { SlidingWindowRateLimiter } from "@/lib/security/rate-limit";
 import { delhiForecast, HOUSEHOLD_INPUT } from "../fixtures";
@@ -220,11 +223,92 @@ describe("GET /api/places", () => {
   });
 });
 
+describe("GET /api/air", () => {
+  const get = (query: string, headers: Record<string, string> = {}) =>
+    new Request(`${ORIGIN}/api/air?${query}`, { headers: { origin: ORIGIN, ...headers } });
+  const airHandler = (source = forecast, now = NOW) =>
+    createAirHandler({ forecast: source, now, limiter: limiter() });
+
+  it("returns the air now and today's 24 hours in the place's local time", async () => {
+    const response = await airHandler()(get("lat=28.61&lon=77.21"));
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      date: string;
+      hour: number | null;
+      hourly: number[];
+      timezone: string;
+    };
+    expect(body.date).toBe("2026-11-28");
+    expect(body.hour).toBe(10);
+    expect(body.hourly).toHaveLength(24);
+    expect(body.timezone).toBe("Asia/Kolkata");
+    expect(forecast).toHaveBeenCalledWith(28.61, 77.21);
+  });
+
+  it("falls back to the first full day, with no 'now', when today is not in the forecast", async () => {
+    const later = () => new Date("2026-12-10T04:30:00Z");
+    const body = (await (await airHandler(forecast, later)(get("lat=1&lon=1"))).json()) as {
+      date: string;
+      hour: number | null;
+    };
+    expect(body.date).toBe("2026-11-28");
+    expect(body.hour).toBeNull();
+  });
+
+  it("rejects bad coordinates, other origins, and reports provider and data failures", async () => {
+    expect((await airHandler()(get("lat=100&lon=1"))).status).toBe(422);
+    expect((await airHandler()(get("lat=abc&lon=1"))).status).toBe(422);
+    expect((await airHandler()(get("lon=1"))).status).toBe(422);
+    expect(
+      (await airHandler()(get("lat=1&lon=1", { origin: "https://evil.example" }))).status,
+    ).toBe(403);
+    const down = vi.fn(() => Promise.reject(new ProviderError("down")));
+    expect((await airHandler(down)(get("lat=1&lon=1"))).status).toBe(502);
+    const empty = vi.fn(() =>
+      Promise.resolve({ ...delhiForecast(), hours: delhiForecast().hours.slice(0, 5) }),
+    );
+    expect((await airHandler(empty)(get("lat=1&lon=1"))).status).toBe(502);
+  });
+});
+
+describe("GET /api/places/reverse", () => {
+  const get = (query: string) =>
+    new Request(`${ORIGIN}/api/places/reverse?${query}`, { headers: { origin: ORIGIN } });
+
+  it("names the place at a point", async () => {
+    const reverse = vi.fn(() =>
+      Promise.resolve({ name: "Hyderabad, Telangana, India", latitude: 17.38, longitude: 78.48 }),
+    );
+    const handler = createReverseHandler({ reverse, limiter: limiter() });
+    const response = await handler(get("lat=17.38&lon=78.48"));
+    expect(await response.json()).toEqual({
+      place: { name: "Hyderabad, Telangana, India", latitude: 17.38, longitude: 78.48 },
+    });
+    expect(reverse).toHaveBeenCalledWith(17.38, 78.48);
+    expect((await handler(get("lat=1&lon=200"))).status).toBe(422);
+  });
+
+  it("parses only finite, in-range, short coordinates", () => {
+    expect(parseCoordinates(`${ORIGIN}/x?lat=-90&lon=180`)).toEqual({
+      latitude: -90,
+      longitude: 180,
+    });
+    expect(parseCoordinates(`${ORIGIN}/x?lat=&lon=1`)).toBeNull();
+    expect(parseCoordinates(`${ORIGIN}/x?lat=Infinity&lon=1`)).toBeNull();
+    expect(parseCoordinates(`${ORIGIN}/x?lat=${"1".repeat(25)}&lon=1`)).toBeNull();
+  });
+});
+
 describe("route modules", () => {
   it("export handlers on the Node.js runtime", async () => {
     const plan = await import("@/app/api/plan/route");
     const assistant = await import("@/app/api/assistant/route");
     const places = await import("@/app/api/places/route");
+    const air = await import("@/app/api/air/route");
+    const reverse = await import("@/app/api/places/reverse/route");
+    expect(typeof air.GET).toBe("function");
+    expect(typeof reverse.GET).toBe("function");
+    expect(air.runtime).toBe("nodejs");
     expect(typeof plan.POST).toBe("function");
     expect(typeof assistant.POST).toBe("function");
     expect(typeof places.GET).toBe("function");

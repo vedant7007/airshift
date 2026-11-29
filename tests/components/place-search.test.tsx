@@ -101,7 +101,7 @@ describe("PlaceSearch combobox", () => {
     expect(onChange).toHaveBeenLastCalledWith(LAHORE);
     expect(input).toHaveValue(LAHORE.name);
     expect(input).toHaveAttribute("aria-expanded", "false");
-    expect(screen.getByText(`Using ${LAHORE.name} (31.55°, 74.34°).`)).toBeInTheDocument();
+    expect(screen.getByText(`Using ${LAHORE.name}.`)).toBeInTheDocument();
   });
 
   it("closes the list with Escape and reopens it with ArrowDown", async () => {
@@ -122,7 +122,7 @@ describe("PlaceSearch combobox", () => {
     await user.click(await screen.findByRole("option", { name: NEW_DELHI.name }));
     expect(onChange).toHaveBeenLastCalledWith(NEW_DELHI);
     expect(input).toHaveValue(NEW_DELHI.name);
-    expect(input).toHaveAccessibleDescription(`Using ${NEW_DELHI.name} (28.61°, 77.21°).`);
+    expect(input).toHaveAccessibleDescription(`Using ${NEW_DELHI.name}.`);
   });
 
   it("clears the chosen place when the user types again", async () => {
@@ -182,20 +182,42 @@ describe("PlaceSearch status text", () => {
 });
 
 describe("PlaceSearch use my location", () => {
-  it("uses rounded browser coordinates on success", async () => {
+  it("names the town at the rounded browser coordinates", async () => {
     const geo = stubGeolocation((success) =>
       success({ coords: { latitude: 28.613_912_3, longitude: 77.209_012_9 } }),
     );
+    const fake = mockFetch({
+      "/api/places/reverse": () =>
+        jsonResponse({ place: { ...NEW_DELHI, latitude: 28.6139, longitude: 77.209 } }),
+    });
     const { input, user, onChange } = setup();
     await user.click(screen.getByRole("button", { name: "Use my location" }));
     expect(geo).toHaveBeenCalledTimes(1);
-    expect(onChange).toHaveBeenLastCalledWith({
-      name: "My location",
-      latitude: 28.6139,
-      longitude: 77.209,
-    });
-    expect(input).toHaveValue("My location");
-    expect(screen.getByText("Using My location (28.61°, 77.21°).")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(onChange).toHaveBeenLastCalledWith({
+        ...NEW_DELHI,
+        latitude: 28.6139,
+        longitude: 77.209,
+      }),
+    );
+    expect(String(fake.mock.calls[0]?.[0])).toBe("/api/places/reverse?lat=28.6139&lon=77.2090");
+    expect(input).toHaveValue(NEW_DELHI.name);
+    expect(screen.getByText(`Using ${NEW_DELHI.name}.`)).toBeInTheDocument();
+  });
+
+  it("still uses the position when the town cannot be named", async () => {
+    stubGeolocation((success) => success({ coords: { latitude: 10, longitude: 20 } }));
+    mockFetch({ "/api/places/reverse": () => jsonResponse({ error: { message: "down" } }, 502) });
+    const { user, onChange } = setup();
+    await user.click(screen.getByRole("button", { name: "Use my location" }));
+    await waitFor(() =>
+      expect(onChange).toHaveBeenLastCalledWith({
+        name: "Your location",
+        latitude: 10,
+        longitude: 20,
+      }),
+    );
+    expect(screen.getByRole("button", { name: "Use my location" })).toBeEnabled();
   });
 
   it("explains when the location was not shared", async () => {
@@ -213,7 +235,7 @@ describe("PlaceSearch use my location", () => {
     stubGeolocation(() => undefined);
     const { user } = setup();
     await user.click(screen.getByRole("button", { name: "Use my location" }));
-    expect(screen.getByRole("button", { name: "Locating…" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Finding you…" })).toBeDisabled();
   });
 
   it("explains when the browser has no geolocation", async () => {

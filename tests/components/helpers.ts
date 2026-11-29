@@ -1,7 +1,7 @@
 import { vi } from "vitest";
 import { dayProfile } from "@/lib/air/forecast";
 import type { Place } from "@/lib/air/profile";
-import type { PlanResponse } from "@/lib/client/api";
+import type { AirResponse, PlanResponse } from "@/lib/client/api";
 import { DELHI_DATE, delhiForecast } from "../fixtures";
 
 /** The place every component test searches for and chooses. */
@@ -49,6 +49,19 @@ export function planResponse(
     },
     ai,
     dates: FORECAST_DATES,
+    timezone: "Asia/Kolkata",
+    current: { pm25: 189.5, usAqi: 254 },
+  };
+}
+
+/** A /api/air response: the fixture day, read at 10 AM. */
+export function airResponse(date: string = DELHI_DATE): AirResponse {
+  const hourly = dayProfile(delhiForecast(), date);
+  if (!hourly) throw new Error(`fixture has no complete day ${date}`);
+  return {
+    date,
+    hour: 10,
+    hourly,
     timezone: "Asia/Kolkata",
     current: { pm25: 189.5, usAqi: 254 },
   };

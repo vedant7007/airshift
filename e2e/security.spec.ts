@@ -44,7 +44,7 @@ test.describe("security headers", () => {
       if (/Content Security Policy/i.test(message.text())) violations.push(message.text());
     });
     await page.goto("/");
-    await expect(page.getByRole("combobox", { name: /where are you breathing/i })).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "Where do you live?" })).toBeVisible();
     await page.waitForLoadState("networkidle");
     expect(violations).toEqual([]);
   });
@@ -93,6 +93,11 @@ test.describe("API hardening", () => {
     expect(body.hourly).toHaveLength(24);
     expect(["2026-11-28", "2026-11-29", "2026-11-30"]).toContain(body.date);
     expect(body.coaching.source).toBe("engine");
+  });
+
+  test("GET /api/air rejects out-of-range coordinates", async ({ request }) => {
+    const response = await request.get("/api/air?lat=95&lon=10");
+    expect(response.status()).toBe(422);
   });
 
   test("GET /api/places rejects a one-character query", async ({ request }) => {

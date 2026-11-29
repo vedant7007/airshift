@@ -1,18 +1,18 @@
-import { angleAt, CLOCK_CENTRE, hourLabel, pointAt, ringSegment } from "@/lib/air/clock";
 import { emissionsReport, isRealistic, weeklyKg } from "@/lib/air/emissions";
 import { DEFAULT_FORM, fieldId, orderedErrors, toFormState, validateForm } from "@/lib/air/form";
 import { completeDates, dayProfile, localNow, parseOpenMeteo, pickDate } from "@/lib/air/forecast";
 import { communityActions, type DayFacts, indoorTips } from "@/lib/air/hacks";
-import { hazeOpacity } from "@/lib/air/palette";
 import { householdSchema } from "@/lib/air/profile";
 import {
   clearProviderCaches,
   fetchForecast,
   forecastUrl,
   ProviderError,
+  reversePlace,
   searchPlaces,
 } from "@/lib/air/provider";
-import { samplePlan } from "@/lib/air/sample";
+import { cleanestWindow, windowLabel, worstWindow } from "@/lib/air/windows";
+import { approximatePlace } from "@/lib/http/geo";
 import { DELHI_RAW, delhiForecast, HOUSEHOLD_INPUT, makeHousehold } from "../fixtures";
 
 vi.mock("server-only", () => ({}));
@@ -226,26 +226,32 @@ describe("tips", () => {
   });
 });
 
-describe("smog clock geometry", () => {
-  it("puts midnight at the top and runs clockwise", () => {
-    expect(angleAt(0)).toBeCloseTo(-Math.PI / 2);
-    expect(angleAt(360)).toBeCloseTo(0);
-    expect(pointAt(100, angleAt(0))).toEqual([CLOCK_CENTRE, CLOCK_CENTRE - 100]);
-    expect(pointAt(100, angleAt(360))).toEqual([CLOCK_CENTRE + 100, CLOCK_CENTRE]);
+describe("clean and dirty windows", () => {
+  const hourly: number[] = Array.from({ length: 24 }, (_, hour) =>
+    hour >= 14 && hour < 17 ? 40 : 200,
+  );
+  hourly[22] = 400;
+
+  it("finds the cleanest waking stretch and the worst stretch of the day", () => {
+    expect(cleanestWindow(hourly)).toEqual({ start: 14, length: 2, mean: 40 });
+    expect(worstWindow(hourly)?.start).toBe(20);
+    expect(worstWindow(hourly)?.mean).toBeCloseTo((200 + 400 + 200) / 3);
   });
 
-  it("draws closed ring segments, using the large arc only past twelve hours", () => {
-    expect(ringSegment(10, 20, 0, 60)).toMatch(/^M .* A 20 20 0 0 1 .* L .* A 10 10 0 0 0 .* Z$/);
-    expect(ringSegment(10, 20, 0, 1_000)).toContain("A 20 20 0 1 1");
-    expect(ringSegment(10, 20, 0, 1_440)).not.toContain("NaN");
-    expect([0, 11, 12, 13, 23].map(hourLabel)).toEqual(["12a", "11a", "12p", "1p", "11p"]);
+  it("keeps the cleanest window inside waking hours even if the night is cleaner", () => {
+    const night = Array.from({ length: 24 }, (_, hour) => (hour < 5 ? 5 : 100));
+    expect(cleanestWindow(night)?.start).toBeGreaterThanOrEqual(6);
   });
 
-  it("scales haze with pollution on a log curve", () => {
-    expect(hazeOpacity(0)).toBe(0.08);
-    expect(hazeOpacity(500)).toBe(0.62);
-    expect(hazeOpacity(5_000)).toBe(0.62);
-    expect(hazeOpacity(50)).toBeGreaterThan(hazeOpacity(20));
+  it("labels windows in plain clock words", () => {
+    expect(windowLabel({ start: 14, length: 2, mean: 0 })).toBe("2 PM to 4 PM");
+    expect(windowLabel({ start: 21, length: 3, mean: 0 })).toBe("9 PM to midnight");
+    expect(windowLabel({ start: 10, length: 2, mean: 0 })).toBe("10 AM to noon");
+    expect(windowLabel({ start: 0, length: 1, mean: 0 })).toBe("midnight to 1 AM");
+  });
+
+  it("returns null when the range is too short for the window", () => {
+    expect(cleanestWindow(hourly, 3, 20, 22)).toBeNull();
   });
 });
 
@@ -306,10 +312,114 @@ describe("household form", () => {
   });
 });
 
-describe("landing page sample", () => {
-  it("computes the worked example from the bundled forecast", () => {
-    const plan = samplePlan();
-    expect(plan?.date).toBe("2026-11-29");
-    expect(plan?.improved.total.doseUg).toBeLessThan(plan?.baseline.total.doseUg ?? 0);
+describe("reverse geocoding", () => {
+  afterEach(() => {
+    clearProviderCaches();
+    vi.unstubAllEnvs();
+  });
+
+  it("names the town at a point, identifies itself and caches by rounded point", async () => {
+    const fetcher = vi.fn().mockResolvedValue(
+      json({
+        address: {
+          city: "Hyderabad",
+          state: "Telangana",
+          country: "India",
+          country_code: "in",
+        },
+      }),
+    );
+    const place = await reversePlace(17.385, 78.4867, fetcher);
+    expect(place).toEqual({
+      name: "Hyderabad, Telangana, India",
+      latitude: 17.385,
+      longitude: 78.4867,
+      countryCode: "IN",
+    });
+    await reversePlace(17.3851, 78.4868, fetcher);
+    expect(fetcher).toHaveBeenCalledOnce();
+    const [url, init] = fetcher.mock.calls[0] as [string, RequestInit];
+    expect(url).toContain("lat=17.39");
+    expect(url).toContain("zoom=10");
+    expect((init.headers as Record<string, string>)["User-Agent"]).toMatch(/^AirShift/);
+  });
+
+  it("uses a town or county when there is no city", async () => {
+    const town = vi.fn().mockResolvedValue(json({ address: { town: "Leh", country: "India" } }));
+    expect((await reversePlace(34.16, 77.58, town)).name).toBe("Leh, India");
+    const county = vi.fn().mockResolvedValue(json({ address: { county: "Nowhere County" } }));
+    expect((await reversePlace(10, 10, county)).name).toBe("Nowhere County");
+  });
+
+  it("falls back to a coordinate name when the service fails or knows nothing", async () => {
+    const down = vi.fn().mockRejectedValue(new TypeError("offline"));
+    expect((await reversePlace(12.345, 67.891, down)).name).toBe("Near 12.35°, 67.89°");
+    const empty = vi.fn().mockResolvedValue(json({ error: "Unable to geocode" }));
+    expect((await reversePlace(-1, -1, empty)).name).toBe("Near -1.00°, -1.00°");
+    vi.stubEnv("AIR_SAMPLE_MODE", "1");
+    const unused = vi.fn();
+    expect((await reversePlace(5, 5, unused)).name).toBe("Near 5.00°, 5.00°");
+    expect(unused).not.toHaveBeenCalled();
+  });
+});
+
+describe("approximate location from the platform", () => {
+  const headers = (values: Record<string, string>): Headers => new Headers(values);
+
+  it("reads Vercel's city headers into a place", () => {
+    expect(
+      approximatePlace(
+        headers({
+          "x-vercel-ip-city": "S%C3%A3o%20Paulo",
+          "x-vercel-ip-country": "BR",
+          "x-vercel-ip-latitude": "-23.55",
+          "x-vercel-ip-longitude": "-46.63",
+        }),
+      ),
+    ).toEqual({
+      name: "São Paulo, Brazil",
+      latitude: -23.55,
+      longitude: -46.63,
+      countryCode: "BR",
+      approximate: true,
+    });
+  });
+
+  it("returns null off the platform or with unusable values", () => {
+    expect(approximatePlace(headers({}))).toBeNull();
+    expect(
+      approximatePlace(
+        headers({
+          "x-vercel-ip-latitude": "91",
+          "x-vercel-ip-longitude": "0",
+          "x-vercel-ip-city": "X",
+        }),
+      ),
+    ).toBeNull();
+    expect(
+      approximatePlace(headers({ "x-vercel-ip-latitude": "10", "x-vercel-ip-longitude": "10" })),
+    ).toBeNull();
+    expect(
+      approximatePlace(
+        headers({
+          "x-vercel-ip-latitude": "10",
+          "x-vercel-ip-longitude": "10",
+          "x-vercel-ip-city": "%E0%A4",
+        }),
+      ),
+    ).toBeNull();
+  });
+
+  it("names the city alone when the country code is not usable", () => {
+    expect(
+      approximatePlace(
+        headers({
+          "x-vercel-ip-latitude": "1",
+          "x-vercel-ip-longitude": "2",
+          "x-vercel-ip-city": "Atlantis",
+          "x-vercel-ip-country": "??",
+        }),
+      )?.name,
+    ).toBe("Atlantis");
   });
 });

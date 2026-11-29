@@ -9,7 +9,7 @@ import { DayPicker } from "@/components/plan/day-picker";
 import { EmissionsPanel } from "@/components/plan/emissions-panel";
 import { HourlyTable } from "@/components/plan/hourly-table";
 import { PlanView } from "@/components/plan/plan-view";
-import { SmogClock } from "@/components/plan/smog-clock";
+import { DayTimeline } from "@/components/plan/day-timeline";
 import { TipsList } from "@/components/plan/tips-list";
 import { emissionsReport } from "@/lib/air/emissions";
 import { buildPlan } from "@/lib/air/plan";
@@ -19,6 +19,7 @@ import { axeViolations } from "./a11y";
 import {
   FORECAST_DATES,
   jsonResponse,
+  LAHORE,
   mockFetch,
   pendingUntilAborted,
   planResponse,
@@ -40,40 +41,45 @@ afterEach(() => {
 
 function renderPlan(household: Household = makeHousehold()) {
   const plan = buildPlan(household, DELHI_DATE, delhiDay());
-  const actions = { onDate: vi.fn(), onEdit: vi.fn(), onReset: vi.fn() };
+  const actions = { onPlace: vi.fn(), onDate: vi.fn(), onEdit: vi.fn(), onReset: vi.fn() };
   const view = render(
     <PlanView
       plan={plan}
       household={household}
       response={planResponse()}
       busy={false}
+      message=""
       {...actions}
     />,
   );
   return { ...view, plan, actions, user: userEvent.setup() };
 }
 
-const clockImage = () => screen.getByRole("img", { name: /^Smog clock/ });
-const ledger = () => screen.getByRole("region", { name: "Breath ledger" });
+const ledger = () => screen.getByRole("region", { name: "The numbers, activity by activity" });
 const ledgerTotal = () =>
   within(ledger()).getByRole("rowheader", { name: "Total breathed in" }).nextElementSibling;
 
 describe("PlanView", () => {
-  it("renders the place, the day and the main sections", () => {
+  it("renders the place, the day, the three answers and the main sections", () => {
     const { plan } = renderPlan();
     expect(screen.getByRole("heading", { level: 1, name: "New Delhi" })).toHaveAttribute(
       "id",
       "plan-title",
     );
-    expect(screen.getByText("Air ledger · Sunday 29 November")).toBeInTheDocument();
+    expect(screen.getByText("Your cleaner day · Sunday 29 November")).toBeInTheDocument();
+    expect(screen.getByText(/the WHO daily limit/)).toHaveTextContent(
+      `${plan.day.whoMultiple.toFixed(1)}× the WHO daily limit`,
+    );
+    expect(screen.getByText("Best time to be outside")).toBeInTheDocument();
     expect(
-      screen.getByText(`${plan.day.whoMultiple.toFixed(1)}× the WHO 24-hour guideline (15)`),
+      screen.getByText(`${String(Math.round(plan.saved.share * 100))}% less`),
     ).toBeInTheDocument();
     for (const name of [
-      "Breath ledger",
+      "Your day, before and after",
+      "The numbers, activity by activity",
       "What to change, and why",
-      "Indoor air",
-      "Cut the smog itself",
+      "Cleaner air at home",
+      "Help cut the smog itself",
       "Your commute’s smoke",
       "Ask AirShift",
       "How AirShift counts",
@@ -82,36 +88,36 @@ describe("PlanView", () => {
     }
   });
 
-  it("switches the clock and the ledger between the usual and the shifted day", async () => {
-    const { plan, user } = renderPlan();
-    const usual = screen.getByRole("button", { name: "Your usual day" });
-    const saans = screen.getByRole("button", { name: "Your shifted day" });
+  it("shows the shifted day in the ledger, with each original crossed out", () => {
+    const { plan } = renderPlan();
     expect(plan.improved.total.doseUg).toBeLessThan(plan.baseline.total.doseUg);
-
-    expect(usual).toHaveAttribute("aria-pressed", "true");
-    expect(clockImage()).toHaveAccessibleName(/^Smog clock, your usual day/);
-    expect(within(clockImage()).getByText(ug(plan.baseline.total.doseUg))).toBeInTheDocument();
-    expect(ledgerTotal()).toHaveTextContent(`${ug(plan.baseline.total.doseUg)} µg`);
-    expect(ledger().querySelectorAll(".struck")).toHaveLength(0);
-    expect(within(ledger()).queryByText("Was:", { exact: false })).not.toBeInTheDocument();
-
-    await user.click(saans);
-    expect(saans).toHaveAttribute("aria-pressed", "true");
-    expect(usual).toHaveAttribute("aria-pressed", "false");
-    expect(clockImage()).toHaveAccessibleName(/^Smog clock, your shifted day/);
-    expect(clockImage()).toHaveAccessibleName(
-      new RegExp(`your shifted day totals ${ug(plan.improved.total.doseUg)} micrograms`),
-    );
-    expect(within(clockImage()).getByText(ug(plan.improved.total.doseUg))).toBeInTheDocument();
     expect(ledgerTotal()).toHaveTextContent(`${ug(plan.improved.total.doseUg)} µg`);
-
     const struck = ledger().querySelectorAll("th.struck");
     expect(struck.length).toBeGreaterThan(0);
     expect(within(ledger()).getAllByText("Was:", { exact: false })).toHaveLength(struck.length);
     expect(within(ledger()).getByRole("table")).toHaveAccessibleName(/crossed-out originals/);
+  });
 
-    await user.click(usual);
-    expect(ledgerTotal()).toHaveTextContent(`${ug(plan.baseline.total.doseUg)} µg`);
+  it("shows an error from a failed change of place", () => {
+    const plan = buildPlan(makeHousehold(), DELHI_DATE, delhiDay());
+    render(
+      <PlanView
+        plan={plan}
+        household={makeHousehold()}
+        response={planResponse()}
+        busy
+        message="The air quality service could not be reached."
+        onPlace={vi.fn()}
+        onDate={vi.fn()}
+        onEdit={vi.fn()}
+        onReset={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The air quality service could not be reached.",
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("Updating the plan…");
+    expect(screen.getByRole("button", { name: "Change location" })).toBeDisabled();
   });
 
   it("lets keyboard users focus the sideways-scrolling ledger", async () => {
@@ -125,8 +131,8 @@ describe("PlanView", () => {
 
   it("wires the header actions", async () => {
     const { actions, user } = renderPlan();
-    await user.click(screen.getByRole("button", { name: "Edit household" }));
-    await user.click(screen.getByRole("button", { name: "New place" }));
+    await user.click(screen.getByRole("button", { name: "Edit routine" }));
+    await user.click(screen.getByRole("button", { name: "Start over" }));
     await user.click(screen.getByRole("button", { name: "Mon 30" }));
     expect(actions.onEdit).toHaveBeenCalledTimes(1);
     expect(actions.onReset).toHaveBeenCalledTimes(1);
@@ -149,10 +155,28 @@ describe("PlanView", () => {
     expect(screen.queryByRole("heading", { name: "Your commute’s smoke" })).not.toBeInTheDocument();
   });
 
-  it("has no axe violations in either view", async () => {
-    const { container, user } = renderPlan();
-    expect(await axeViolations(container)).toEqual([]);
-    await user.click(screen.getByRole("button", { name: "Your shifted day" }));
+  it("changes the place from the plan header", async () => {
+    const { actions, user } = renderPlan();
+    mockFetch({ "/api/places": () => jsonResponse({ places: [LAHORE] }) });
+    await user.click(screen.getByRole("button", { name: "Change location" }));
+    const input = screen.getByRole("combobox", { name: "Where do you live?" });
+    expect(input).toHaveFocus();
+    await user.type(input, "Lah");
+    await user.click(await screen.findByRole("option", { name: LAHORE.name }));
+    expect(actions.onPlace).toHaveBeenCalledWith(LAHORE);
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+  });
+
+  it("can cancel a change of place", async () => {
+    const { actions, user } = renderPlan();
+    await user.click(screen.getByRole("button", { name: "Change location" }));
+    await user.click(screen.getByRole("button", { name: "Keep New Delhi" }));
+    expect(screen.getByRole("button", { name: "Change location" })).toBeInTheDocument();
+    expect(actions.onPlace).not.toHaveBeenCalled();
+  });
+
+  it("has no axe violations", async () => {
+    const { container } = renderPlan();
     expect(await axeViolations(container)).toEqual([]);
   });
 });
@@ -239,8 +263,8 @@ describe("EmissionsPanel", () => {
 describe("TipsList", () => {
   it("renders each tip with its evidence label", () => {
     const plan = buildPlan(makeHousehold(), DELHI_DATE, delhiDay());
-    render(<TipsList id="tips" title="Indoor air" intro="Matched." tips={plan.tips} />);
-    const section = screen.getByRole("region", { name: "Indoor air" });
+    render(<TipsList id="tips" title="Cleaner air at home" intro="Matched." tips={plan.tips} />);
+    const section = screen.getByRole("region", { name: "Cleaner air at home" });
     const items = within(section).getAllByRole("listitem");
     expect(items).toHaveLength(plan.tips.length);
     plan.tips.forEach((tip, index) => {
@@ -266,16 +290,28 @@ describe("HourlyTable", () => {
   });
 });
 
-describe("SmogClock", () => {
-  it("is an image named after the view it shows", () => {
+describe("DayTimeline", () => {
+  it("lists every non-home block of both days with its time and setting", () => {
     const plan = buildPlan(makeHousehold(), DELHI_DATE, delhiDay());
-    render(<SmogClock hourly={plan.hourly} schedule={plan.baseline} view="your usual day" />);
-    const image = screen.getByRole("img");
-    expect(image).toHaveAccessibleName(/^Smog clock, your usual day Outer ring/);
-    expect(image).toHaveAccessibleName(
-      new RegExp(`totals ${ug(plan.baseline.total.doseUg)} micrograms`),
+    render(
+      <DayTimeline
+        hourly={plan.hourly}
+        usual={plan.baseline}
+        shifted={plan.improved}
+        summary="PM2.5 forecast for each hour"
+      />,
     );
-    expect(image.querySelectorAll("path > title").length).toBeGreaterThanOrEqual(24);
+    const usual = screen.getByRole("list", { name: "Usual day" });
+    const shifted = screen.getByRole("list", { name: "Shifted day" });
+    const count = (blocks: typeof plan.baseline.blocks) =>
+      blocks.filter((block) => block.kind !== "home" && block.kind !== "sleep").length;
+    expect(within(usual).getAllByRole("listitem")).toHaveLength(count(plan.baseline.blocks));
+    expect(within(shifted).getAllByRole("listitem")).toHaveLength(count(plan.improved.blocks));
+    expect(
+      within(usual).getByText(/^Workout outdoors, 6:30 AM to 7:15 AM, outdoors$/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "PM2.5 forecast for each hour" })).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Block colours" })).toHaveTextContent("Closed vehicle");
   });
 });
 

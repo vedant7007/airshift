@@ -178,11 +178,13 @@ describe("useGeolocation", () => {
     return getCurrentPosition;
   }
 
-  it("reports rounded coordinates as a place", () => {
+  it("names the town at the rounded coordinates", async () => {
     let succeed: PositionCallback = () => undefined;
     const getCurrentPosition = stub((ok) => {
       succeed = ok;
     });
+    const named = { name: "Lahore, Punjab, Pakistan", latitude: 31.5497, longitude: -74.3436 };
+    const fake = mockFetch({ "/api/places/reverse": () => jsonResponse({ place: named }) });
     const onPlace = vi.fn();
     const { result } = renderHook(() => useGeolocation(onPlace));
     act(() => result.current.locate());
@@ -193,12 +195,9 @@ describe("useGeolocation", () => {
     });
     const position = { coords: { latitude: 31.549_74, longitude: -74.343_61 } };
     act(() => succeed(position as unknown as GeolocationPosition));
-    expect(result.current.locating).toBe(false);
-    expect(onPlace).toHaveBeenCalledWith({
-      name: "My location",
-      latitude: 31.5497,
-      longitude: -74.3436,
-    });
+    await waitFor(() => expect(result.current.locating).toBe(false));
+    expect(onPlace).toHaveBeenCalledWith(named);
+    expect(String(fake.mock.calls[0]?.[0])).toBe("/api/places/reverse?lat=31.5497&lon=-74.3436");
   });
 
   it("explains a refusal and clears the error on retry", () => {
