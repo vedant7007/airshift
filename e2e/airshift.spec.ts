@@ -43,6 +43,17 @@ async function planDay(page: Page): Promise<void> {
 }
 
 async function expectNoAxeViolations(page: Page): Promise<void> {
+  // Contrast is measured on settled colours, not mid-way through an entrance animation.
+  // Endless decorative loops (the live dot) are ignored.
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        (animation) =>
+          animation.playState !== "running" ||
+          animation.effect?.getTiming().iterations === Number.POSITIVE_INFINITY,
+      ),
+  );
   const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
   expect(
     results.violations.map(({ id, nodes }) => ({ id, targets: nodes.map((n) => n.target) })),
@@ -66,7 +77,7 @@ test("full journey: live air, plan, another day, edit and reload", async ({ page
   await submitButton(page).click();
   await expect(planTitle(page)).toBeVisible();
   await expect(page.locator("#plan-title")).toBeFocused();
-  await expect(page.getByText(/% less$/)).toBeVisible();
+  await expect(page.getByText(/% less$/).first()).toBeVisible();
   await expect(page.getByRole("list", { name: "Shifted day" })).toBeVisible();
   expect(await ledgerTotal(page)).toBeGreaterThan(0);
   await expect(ledger(page).locator(".struck").first()).toBeVisible();
