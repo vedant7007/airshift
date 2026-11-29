@@ -68,7 +68,7 @@ export function airResponse(date: string = DELHI_DATE): AirResponse {
 }
 
 /** An Error that the app's isAbortError recognises. */
-export function abortError(): Error {
+function abortError(): Error {
   return Object.assign(new Error("The operation was aborted."), { name: "AbortError" });
 }
 
