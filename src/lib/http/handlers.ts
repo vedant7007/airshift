@@ -1,5 +1,5 @@
 import "server-only";
-import type { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { answerQuestion } from "@/lib/ai/assistant";
 import { coachPlan } from "@/lib/ai/coach";
 import type { TextModel } from "@/lib/ai/model";
@@ -159,12 +159,25 @@ export function parseCoordinates(url: string): { latitude: number; longitude: nu
   return latitude === null || longitude === null ? null : { latitude, longitude };
 }
 
-const badCoordinates = (): NextResponse =>
-  errorResponse(
-    HTTP_STATUS.unprocessable,
-    "validation_failed",
-    "Send lat between -90 and 90 and lon between -180 and 180.",
+/**
+ * Shared front door for the coordinate routes: origin and rate-limit checks, then ?lat=&lon=.
+ * @returns the point, or the response that rejects the request.
+ */
+function coordinateRequest(
+  request: Request,
+  limiter: SlidingWindowRateLimiter,
+): { latitude: number; longitude: number } | NextResponse {
+  const rejected = guardRequest(request, limiter);
+  if (rejected) return rejected;
+  return (
+    parseCoordinates(request.url) ??
+    errorResponse(
+      HTTP_STATUS.unprocessable,
+      "validation_failed",
+      "Send lat between -90 and 90 and lon between -180 and 180.",
+    )
   );
+}
 
 /** GET /api/air?lat=&lon=: the air right now and today's 24 hourly PM2.5 values. No AI. */
 export function createAirHandler({
@@ -173,10 +186,8 @@ export function createAirHandler({
   limiter = airRateLimiter,
 }: HandlerDeps) {
   return async function GET(request: Request): Promise<NextResponse> {
-    const rejected = guardRequest(request, limiter);
-    if (rejected) return rejected;
-    const point = parseCoordinates(request.url);
-    if (!point) return badCoordinates();
+    const point = coordinateRequest(request, limiter);
+    if (point instanceof NextResponse) return point;
     let data;
     try {
       data = await forecast(point.latitude, point.longitude);
@@ -210,10 +221,8 @@ export function createReverseHandler({
   limiter = airRateLimiter,
 }: HandlerDeps) {
   return async function GET(request: Request): Promise<NextResponse> {
-    const rejected = guardRequest(request, limiter);
-    if (rejected) return rejected;
-    const point = parseCoordinates(request.url);
-    if (!point) return badCoordinates();
+    const point = coordinateRequest(request, limiter);
+    if (point instanceof NextResponse) return point;
     return okResponse({ place: await reverse(point.latitude, point.longitude) });
   };
 }

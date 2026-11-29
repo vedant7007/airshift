@@ -180,7 +180,7 @@ export function toFormState(household: Household): FormState {
 }
 
 /** Order of fields on screen, for the error summary. */
-export const FIELD_ORDER = [
+const FIELD_ORDER = [
   "place",
   "exercise.at",
   "exercise.minutes",
@@ -198,9 +198,8 @@ export function orderedErrors(errors: Record<string, string>): [string, string][
     const message = errors[key];
     return message ? [[key, message]] : [];
   });
-  const rest = Object.entries(errors).filter(
-    ([key]) => !(FIELD_ORDER as readonly string[]).includes(key),
-  );
+  const onScreen = new Set<string>(FIELD_ORDER);
+  const rest = Object.entries(errors).filter(([key]) => !onScreen.has(key));
   return [...known, ...rest];
 }
 

@@ -1,6 +1,7 @@
 import type { JSX } from "react";
 import type { EmissionsReport, ModeEmissions } from "@/lib/air/emissions";
 import type { CommuteMode } from "@/lib/air/science";
+import { grouped } from "@/lib/format";
 
 const MODE_LABELS: Record<CommuteMode, string> = {
   walk: "Walk",
@@ -10,8 +11,6 @@ const MODE_LABELS: Record<CommuteMode, string> = {
   "two-wheeler": "Two-wheeler",
   car: "Car",
 };
-
-const kg = (value: number): string => Math.round(value).toLocaleString("en-IN");
 
 function Bar({
   option,
@@ -35,7 +34,7 @@ function Bar({
           style={{ width: `${String(width)}%` }}
         />
       </span>
-      <span className="num text-sm">{kg(option.yearlyKg)} kg</span>
+      <span className="num text-sm">{grouped(option.yearlyKg)} kg</span>
     </li>
   );
 }
@@ -67,7 +66,7 @@ export function EmissionsPanel({ report }: { report: EmissionsReport }): JSX.Ele
       {best ? (
         <p className="mt-5 text-lg">
           Switching to <strong>{MODE_LABELS[best.mode].toLowerCase()}</strong> saves{" "}
-          <span className="num font-medium">{kg(best.savedYearlyKg)} kg</span> CO₂e a year.
+          <span className="num font-medium">{grouped(best.savedYearlyKg)} kg</span> CO₂e a year.
         </p>
       ) : (
         <p className="mt-5 text-lg">

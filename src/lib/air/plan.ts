@@ -21,6 +21,7 @@ import {
 import type { Household, Place } from "./profile";
 import { type CommuteMode, WHO_PM25_24H } from "./science";
 import { MINUTES_PER_HOUR } from "./time";
+import { mean, percentOf, shareSaved, whole } from "@/lib/format";
 
 /** Daytime hours considered for airing out the home: 7 AM to 9 PM. */
 const VENTILATE_FROM_HOUR = 7;
@@ -63,6 +64,9 @@ function schedule(context: OptimiseContext, activities: readonly Activity[]): Da
   };
 }
 
+/** PM2.5 at an hour; hours outside the forecast read as clean air. */
+const pmAt = (hourly: readonly number[], hour: number): number => hourly[hour] ?? 0;
+
 /** Index of the lowest (or highest) value in a range of hours. */
 function extremeHour(
   hourly: readonly number[],
@@ -72,8 +76,8 @@ function extremeHour(
 ): number {
   let best = from;
   for (let hour = from; hour < to; hour += 1) {
-    const value = hourly[hour] ?? 0;
-    const current = hourly[best] ?? 0;
+    const value = pmAt(hourly, hour);
+    const current = pmAt(hourly, best);
     if (pick === "min" ? value < current : value > current) best = hour;
   }
   return best;
@@ -83,11 +87,11 @@ function dayFacts(hourly: readonly number[], blocks: readonly ScheduledBlock[]):
   const clean = extremeHour(hourly, VENTILATE_FROM_HOUR, VENTILATE_TO_HOUR, "min");
   const peak = extremeHour(hourly, 0, hourly.length, "max");
   return {
-    worstBand: bandFor(hourly[peak] ?? 0).band,
+    worstBand: bandFor(pmAt(hourly, peak)).band,
     ventilateAt: clean * MINUTES_PER_HOUR,
-    ventilatePm25: hourly[clean] ?? 0,
+    ventilatePm25: pmAt(hourly, clean),
     peakAt: peak * MINUTES_PER_HOUR,
-    peakPm25: hourly[peak] ?? 0,
+    peakPm25: pmAt(hourly, peak),
     outdoorInPoorAir: blocks.some(
       (block) => block.setting === "outdoor" && isAtLeast(block.exposure.outdoorMean, "poor"),
     ),
@@ -184,7 +188,7 @@ export function buildPlan(household: Household, date: string, hourly: readonly n
     ...(windows ? [windows] : []),
     ...suggestions.filter((change) => change !== null),
   ];
-  const mean = hourly.reduce((sum, value) => sum + value, 0) / hourly.length;
+  const average = mean(hourly);
   const savedUg = baseline.total.doseUg - improved.total.doseUg;
   return {
     place: household.place,
@@ -192,8 +196,8 @@ export function buildPlan(household: Household, date: string, hourly: readonly n
     hourly: [...hourly],
     bands: hourly.map((value) => bandFor(value).band),
     day: {
-      mean,
-      whoMultiple: mean / WHO_PM25_24H,
+      mean: average,
+      whoMultiple: average / WHO_PM25_24H,
       worst: bandFor(Math.max(...hourly)),
       facts: dayFacts(hourly, baseline.blocks),
     },
@@ -203,7 +207,7 @@ export function buildPlan(household: Household, date: string, hourly: readonly n
     conflicts,
     saved: {
       doseUg: savedUg,
-      share: baseline.total.doseUg > 0 ? savedUg / baseline.total.doseUg : 0,
+      share: shareSaved(baseline.total.doseUg, improved.total.doseUg),
       cigarettes: baseline.total.cigarettes - improved.total.cigarettes,
     },
     tips: indoorTips(household, dayFacts(hourly, baseline.blocks)),
@@ -215,6 +219,6 @@ export function buildPlan(household: Household, date: string, hourly: readonly n
 /** Plain summary of a change's effect, for screen readers and the AI prompt. */
 export function describeSaving(change: Change): string {
   const saved = change.doseBeforeUg - change.doseAfterUg;
-  const share = change.doseBeforeUg > 0 ? saved / change.doseBeforeUg : 0;
-  return `${String(Math.round(saved))} µg less PM2.5 inhaled (${String(Math.round(share * 100))}% lower)`;
+  const share = shareSaved(change.doseBeforeUg, change.doseAfterUg);
+  return `${whole(saved)} µg less PM2.5 inhaled (${String(percentOf(share))}% lower)`;
 }

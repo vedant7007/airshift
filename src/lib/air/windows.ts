@@ -1,4 +1,5 @@
 import { HOURS_PER_DAY } from "./science";
+import { mean } from "@/lib/format";
 
 /** A run of consecutive hours and its mean PM2.5. */
 export interface HourWindow {
@@ -9,9 +10,6 @@ export interface HourWindow {
   /** Mean PM2.5 over the window, µg/m³. */
   mean: number;
 }
-
-const mean = (values: readonly number[]): number =>
-  values.reduce((sum, value) => sum + value, 0) / values.length;
 
 function scan(
   hourly: readonly number[],

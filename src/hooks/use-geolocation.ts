@@ -33,14 +33,11 @@ export function useGeolocation(onPlace: (place: Place) => void): Geolocation {
         const latitude = Math.round(position.coords.latitude * PRECISION) / PRECISION;
         const longitude = Math.round(position.coords.longitude * PRECISION) / PRECISION;
         // Name the town so the page says "Hyderabad, Telangana, India", not raw coordinates.
-        nameLocation(latitude, longitude)
+        void nameLocation(latitude, longitude)
           .catch(() => ({ name: "Your location", latitude, longitude }))
           .then((place) => {
             setLocating(false);
             onPlace(place);
-          })
-          .catch(() => {
-            setLocating(false);
           });
       },
       () => {

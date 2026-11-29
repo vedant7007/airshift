@@ -1,6 +1,7 @@
 import { describeSaving, type AirPlan } from "@/lib/air/plan";
 import type { Household } from "@/lib/air/profile";
 import { friendlyTime, MINUTES_PER_HOUR, weekdayName } from "@/lib/air/time";
+import { whole } from "@/lib/format";
 
 /** Reference figures the model may mention, each with the source it comes from. */
 export const REFERENCE_FACTS: readonly string[] = [
@@ -9,8 +10,6 @@ export const REFERENCE_FACTS: readonly string[] = [
   "N95 respirators filter at least 95% of particles; FFP2 at least 94%.",
   "Closed homes let in about 55% of outdoor PM2.5; HEPA purifiers cut indoor PM2.5 by 48% to 78%.",
 ];
-
-const round = (value: number): string => String(Math.round(value));
 
 const AGE_WORDS: Record<Household["age"], string> = {
   child: "a child",
@@ -46,13 +45,13 @@ export function planFacts(plan: AirPlan, household: Household): string[] {
   const { day, baseline, improved, saved } = plan;
   return [
     `Place: ${plan.place.name}. Planned day: ${weekdayName(plan.date)} (${plan.date}).`,
-    `Average PM2.5 on ${weekdayName(plan.date)}: ${round(day.mean)} µg/m³, ${day.whoMultiple.toFixed(1)} times the WHO daily guideline. Worst band: ${day.worst.label}.`,
-    `Peak: ${round(day.facts.peakPm25)} µg/m³ at ${friendlyTime(day.facts.peakAt)}. Cleanest daytime hour: ${round(day.facts.ventilatePm25)} µg/m³ at ${friendlyTime(day.facts.ventilateAt)}.`,
+    `Average PM2.5 on ${weekdayName(plan.date)}: ${whole(day.mean)} µg/m³, ${day.whoMultiple.toFixed(1)} times the WHO daily guideline. Worst band: ${day.worst.label}.`,
+    `Peak: ${whole(day.facts.peakPm25)} µg/m³ at ${friendlyTime(day.facts.peakAt)}. Cleanest daytime hour: ${whole(day.facts.ventilatePm25)} µg/m³ at ${friendlyTime(day.facts.ventilateAt)}.`,
     `Hourly PM2.5 forecast on ${weekdayName(plan.date)}: ${plan.hourly
-      .map((pm25, hour) => `${friendlyTime(hour * MINUTES_PER_HOUR)} ${round(pm25)}`)
+      .map((pm25, hour) => `${friendlyTime(hour * MINUTES_PER_HOUR)} ${whole(pm25)}`)
       .join(", ")}.`,
-    `Usual day: ${round(baseline.total.doseUg)} µg of PM2.5 inhaled, about ${baseline.total.cigarettes.toFixed(1)} cigarettes.`,
-    `Shifted day: ${round(improved.total.doseUg)} µg inhaled, about ${improved.total.cigarettes.toFixed(1)} cigarettes. Saved ${round(saved.doseUg)} µg (${round(saved.share * 100)}%).`,
+    `Usual day: ${whole(baseline.total.doseUg)} µg of PM2.5 inhaled, about ${baseline.total.cigarettes.toFixed(1)} cigarettes.`,
+    `Shifted day: ${whole(improved.total.doseUg)} µg inhaled, about ${improved.total.cigarettes.toFixed(1)} cigarettes. Saved ${whole(saved.doseUg)} µg (${whole(saved.share * 100)}%).`,
     ...plan.changes.map(
       (change) =>
         `Change ${change.id} (${change.applied ? "in the plan" : "optional, needs a purchase or new habit"}): ${change.title}. ${change.reason} Effect: ${describeSaving(change)}.`,

@@ -162,7 +162,7 @@ const reverseSchema = z.object({
 });
 
 /** A readable name for coordinates when no place name is known. */
-export const coordinateName = (latitude: number, longitude: number): string =>
+const coordinateName = (latitude: number, longitude: number): string =>
   `Near ${latitude.toFixed(2)}°, ${longitude.toFixed(2)}°`;
 
 type ReverseAddress = NonNullable<z.output<typeof reverseSchema>["address"]>;

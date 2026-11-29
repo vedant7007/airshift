@@ -8,6 +8,7 @@ import { cleanestWindow, windowLabel, worstWindow } from "@/lib/air/windows";
 import type { PlanResponse } from "@/lib/client/api";
 import { CountUp } from "@/components/ui/count-up";
 import { DayPicker } from "./day-picker";
+import { grouped, percentOf } from "@/lib/format";
 
 interface PlanHeaderProps {
   plan: AirPlan;
@@ -18,8 +19,6 @@ interface PlanHeaderProps {
   onEdit: () => void;
   onReset: () => void;
 }
-
-const ug = (value: number): string => Math.round(value).toLocaleString("en-IN");
 
 const longDate = (date: string): string =>
   new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", {
@@ -78,7 +77,7 @@ function Summary({
 }): JSX.Element {
   const best = cleanestWindow(plan.hourly);
   const worst = worstWindow(plan.hourly);
-  const percent = Math.round(plan.saved.share * 100);
+  const percent = percentOf(plan.saved.share);
   return (
     <dl className="fade-up mt-6 grid gap-3 md:grid-cols-3">
       <div className="rounded-xl p-4" style={{ background: BAND_SOFT[plan.day.worst.band] }}>
@@ -113,8 +112,8 @@ function Summary({
           />
         </dd>
         <dd className="hint">
-          {ug(plan.baseline.total.doseUg)} → {ug(plan.improved.total.doseUg)} µg of PM2.5, about{" "}
-          {plan.saved.cigarettes.toFixed(1)} cigarettes&rsquo; worth, same routine.
+          {grouped(plan.baseline.total.doseUg)} → {grouped(plan.improved.total.doseUg)} µg of PM2.5,
+          about {plan.saved.cigarettes.toFixed(1)} cigarettes&rsquo; worth, same routine.
         </dd>
       </div>
     </dl>

@@ -35,7 +35,7 @@ export function okResponse(body: unknown): NextResponse {
  * Rejects cross-site browser requests. Same-origin fetches and non-browser clients (no Origin
  * header) are allowed; a browser on another site cannot spend this app's AI quota.
  */
-export function isAllowedOrigin(request: Request): boolean {
+function isAllowedOrigin(request: Request): boolean {
   const origin = request.headers.get("origin");
   if (!origin) return true;
   try {

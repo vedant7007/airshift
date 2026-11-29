@@ -12,6 +12,7 @@ import { aiBudget, type DailyBudget } from "./budget";
 import { isExhausted, MAX_OUTPUT_TOKENS, type TextModel } from "./model";
 import { allowedNumbers, isGrounded } from "./number-guard";
 import { COACH_SYSTEM_PROMPT, coachPrompt } from "./prompts";
+import { percentOf } from "@/lib/format";
 
 const CACHE_ENTRIES = 200;
 const CACHE_TTL_MS = 15 * 60 * 1_000;
@@ -66,7 +67,7 @@ const coachSchema = z.object({
 const cache = new TtlLruCache<Coaching>(CACHE_ENTRIES, CACHE_TTL_MS);
 
 /** Name shown when the deterministic engine wrote the words. */
-export const ENGINE_NAME = "the AirShift engine";
+const ENGINE_NAME = "the AirShift engine";
 
 /**
  * The engine's own briefing, used offline and whenever the AI's answer fails validation.
@@ -74,7 +75,7 @@ export const ENGINE_NAME = "the AirShift engine";
  */
 export function engineCoaching(plan: AirPlan): Coaching {
   const lead = plan.changes.find((change) => change.applied);
-  const percent = Math.round(plan.saved.share * 100);
+  const percent = percentOf(plan.saved.share);
   const day = weekdayName(plan.date);
   return {
     headline: lead

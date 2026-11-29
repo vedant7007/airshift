@@ -2,7 +2,7 @@ import type { JSX } from "react";
 import type { Coaching, PlanResponse } from "@/lib/client/api";
 
 /** Plain-language notices for the AI states a user should know about. */
-export const AI_STATUS_NOTICES: Partial<Record<PlanResponse["ai"], string>> = {
+const AI_STATUS_NOTICES: Partial<Record<PlanResponse["ai"], string>> = {
   exhausted:
     "AI explanations are resting: today's AI allowance is used up. Every number and recommendation is unchanged; these words come from the AirShift engine. AI is back after midnight UTC.",
   error:

@@ -119,4 +119,3 @@ export const assistantRequestSchema = z.object({
   message: cleanText(LIMITS.chatMessageMax).pipe(z.string().min(1, "Type a question first")),
   history: z.array(chatTurnSchema).max(LIMITS.chatHistoryMax).default([]),
 });
-export type AssistantRequest = z.output<typeof assistantRequestSchema>;

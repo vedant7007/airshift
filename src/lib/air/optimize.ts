@@ -5,8 +5,7 @@ import type { Household } from "./profile";
 import type { AgeGroup, CommuteMode } from "./science";
 import { friendlyTime, overlaps } from "./time";
 
-export const CHANGE_KINDS = ["retime", "indoors", "windows", "purifier", "commute-mode"] as const;
-export type ChangeKind = (typeof CHANGE_KINDS)[number];
+export type ChangeKind = "retime" | "indoors" | "windows" | "purifier" | "commute-mode";
 
 /** One recommended change and its measured effect on the PM2.5 breathed. */
 export interface Change {

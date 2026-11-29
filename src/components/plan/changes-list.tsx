@@ -1,10 +1,9 @@
 import type { JSX } from "react";
 import type { Change } from "@/lib/air/optimize";
-
-const ug = (value: number): string => Math.round(value).toLocaleString("en-IN");
+import { grouped, percentOf, shareSaved } from "@/lib/format";
 
 function Meter({ change }: { change: Change }): JSX.Element {
-  const after = change.doseBeforeUg > 0 ? (change.doseAfterUg / change.doseBeforeUg) * 100 : 0;
+  const after = 100 - percentOf(shareSaved(change.doseBeforeUg, change.doseAfterUg));
   return (
     <div
       aria-hidden="true"
@@ -46,9 +45,7 @@ export function ChangesList({
       </h2>
       <ol className="mt-4 grid gap-4 md:grid-cols-2">
         {changes.map((change) => {
-          const saved = change.doseBeforeUg - change.doseAfterUg;
-          const share =
-            change.doseBeforeUg > 0 ? Math.round((saved / change.doseBeforeUg) * 100) : 0;
+          const share = percentOf(shareSaved(change.doseBeforeUg, change.doseAfterUg));
           return (
             <li key={change.id} className="card p-5">
               <p className="hint font-semibold">
@@ -58,7 +55,8 @@ export function ChangesList({
               <p className="mt-2">{whys[change.id] ?? change.reason}</p>
               <Meter change={change} />
               <p className="num mt-2 text-sm">
-                {ug(change.doseBeforeUg)} → {ug(change.doseAfterUg)} µg · <strong>−{share}%</strong>
+                {grouped(change.doseBeforeUg)} → {grouped(change.doseAfterUg)} µg ·{" "}
+                <strong>−{share}%</strong>
               </p>
             </li>
           );

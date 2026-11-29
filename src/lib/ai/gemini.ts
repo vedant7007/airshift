@@ -7,7 +7,7 @@ export const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 /** Used when the primary model is overloaded, rate limited or retired. */
 export const FALLBACK_MODEL = "gemini-flash-lite-latest";
 /** Gemini sampling temperature: low, because the model explains computed facts. */
-export const GEMINI_TEMPERATURE = 0.4;
+const GEMINI_TEMPERATURE = 0.4;
 
 /**
  * Thinking tokens are billed and short coaching outputs do not need them. Gemini 2.5 takes a

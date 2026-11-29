@@ -3,17 +3,16 @@ import type { JSX, ReactNode } from "react";
 interface FieldBase {
   id: string;
   label: string;
-  hint?: string;
   error?: string;
 }
 
-const describedBy = (id: string, hint?: string, error?: string): string | undefined =>
-  [hint ? `${id}-hint` : "", error ? `${id}-error` : ""].filter(Boolean).join(" ") || undefined;
+/** Points the control at its inline error, when there is one. */
+const describedBy = (id: string, error?: string): string | undefined =>
+  error ? `${id}-error` : undefined;
 
 function FieldFrame({
   id,
   label,
-  hint,
   error,
   children,
 }: FieldBase & { children: ReactNode }): JSX.Element {
@@ -23,11 +22,6 @@ function FieldFrame({
         {label}
       </label>
       {children}
-      {hint && (
-        <p id={`${id}-hint`} className="hint mt-1">
-          {hint}
-        </p>
-      )}
       <FieldError id={id} error={error} />
     </div>
   );
@@ -52,7 +46,7 @@ export function SelectField<T extends string>({
         id={frame.id}
         className="field"
         value={value}
-        aria-describedby={describedBy(frame.id, frame.hint, frame.error)}
+        aria-describedby={describedBy(frame.id, frame.error)}
         onChange={(event) => {
           const next = options.find(([option]) => option === event.target.value);
           if (next) onChange(next[0]);
@@ -99,7 +93,7 @@ export function InputField({
         max={max}
         step={step}
         aria-invalid={Boolean(frame.error)}
-        aria-describedby={describedBy(frame.id, frame.hint, frame.error)}
+        aria-describedby={describedBy(frame.id, frame.error)}
         onChange={(event) => onChange(event.target.value)}
       />
     </FieldFrame>

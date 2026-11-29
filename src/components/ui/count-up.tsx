@@ -2,6 +2,7 @@
 
 import type { JSX } from "react";
 import { useCountUp } from "@/hooks/use-count-up";
+import { grouped } from "@/lib/format";
 
 interface CountUpProps {
   value: number;
@@ -11,8 +12,6 @@ interface CountUpProps {
   format?: (value: number) => string;
   className?: string;
 }
-
-const grouped = (value: number): string => Math.round(value).toLocaleString("en-IN");
 
 /**
  * A number that animates to its value. Screen readers get only the final value, once, so the

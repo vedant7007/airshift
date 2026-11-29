@@ -9,13 +9,12 @@ import type { AirResponse } from "@/lib/client/api";
 import { CountUp } from "@/components/ui/count-up";
 import { BAND_ADVICE } from "./advice";
 import { HourStrip } from "./hour-strip";
+import { mean, whole } from "@/lib/format";
 
 interface AirNowCardProps {
   place: Place | null;
   live: LiveAir;
 }
-
-const round = (value: number): string => String(Math.round(value));
 
 /** The air right now where the visitor is, with today's hour-by-hour forecast. */
 export function AirNowCard({ place, live }: AirNowCardProps): JSX.Element {
@@ -63,7 +62,7 @@ function AirNowReading({ place, air }: { place: Place; air: AirResponse }): JSX.
   const band = bandFor(reading);
   const best = cleanestWindow(air.hourly);
   const worst = worstWindow(air.hourly);
-  const mean = air.hourly.reduce((sum, value) => sum + value, 0) / air.hourly.length;
+  const average = mean(air.hourly);
   const aqi = air.current?.usAqi ?? null;
   return (
     <div className="fade-up">
@@ -78,8 +77,8 @@ function AirNowReading({ place, air }: { place: Place; air: AirResponse }): JSX.
         </p>
         <p className="mt-2 font-medium">{BAND_ADVICE[band.band]}</p>
         <p className="hint mt-1">
-          Today averages {round(mean)} µg/m³, {(mean / WHO_PM25_24H).toFixed(1)}× the WHO daily
-          limit of {String(WHO_PM25_24H)}.{aqi !== null && ` US AQI now: ${String(aqi)}.`}
+          Today averages {whole(average)} µg/m³, {(average / WHO_PM25_24H).toFixed(1)}× the WHO
+          daily limit of {String(WHO_PM25_24H)}.{aqi !== null && ` US AQI now: ${String(aqi)}.`}
         </p>
       </div>
       <div className="px-5 pt-4 pb-5">
@@ -112,7 +111,7 @@ function WindowFact({ title, window }: { title: string; window: HourWindow }): J
       <dt className="hint">{title}</dt>
       <dd className="mt-0.5 text-lg font-semibold">{windowLabel(window)}</dd>
       <dd className="hint">
-        about {round(window.mean)} µg/m³, {band.label}
+        about {whole(window.mean)} µg/m³, {band.label}
       </dd>
     </div>
   );

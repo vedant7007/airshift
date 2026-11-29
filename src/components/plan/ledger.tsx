@@ -1,11 +1,8 @@
 import type { JSX } from "react";
 import type { AirPlan, ScheduledBlock } from "@/lib/air/plan";
 import { clock } from "@/lib/air/time";
+import { grouped } from "@/lib/format";
 import { SETTING_STYLE } from "./settings";
-
-type DayView = "usual" | "shifted";
-
-const ug = (value: number): string => Math.round(value).toLocaleString("en-IN");
 
 interface Row {
   block: ScheduledBlock;
@@ -13,23 +10,22 @@ interface Row {
   was?: ScheduledBlock;
 }
 
-function rows(plan: AirPlan, view: DayView): Row[] {
+/** The shifted day's blocks, each paired with its usual version when it moved or changed. */
+function rows(plan: AirPlan): Row[] {
   const usual = new Map(plan.baseline.blocks.map((block) => [block.id, block]));
-  const blocks = (view === "usual" ? plan.baseline : plan.improved).blocks.filter(
-    (block) => block.kind !== "home",
-  );
-  return blocks.map((block) => {
-    const original = usual.get(block.id);
-    const changed =
-      view === "shifted" &&
-      original &&
-      (original.start !== block.start || original.setting !== block.setting);
-    return changed ? { block, was: original } : { block };
-  });
+  return plan.improved.blocks
+    .filter((block) => block.kind !== "home")
+    .map((block) => {
+      const original = usual.get(block.id);
+      const changed =
+        original !== undefined &&
+        (original.start !== block.start || original.setting !== block.setting);
+      return changed ? { block, was: original } : { block };
+    });
 }
 
-function homeTotal(plan: AirPlan, view: DayView): number {
-  return (view === "usual" ? plan.baseline : plan.improved).blocks
+function homeTotal(plan: AirPlan): number {
+  return plan.improved.blocks
     .filter((block) => block.kind === "home")
     .reduce((sum, block) => sum + block.exposure.doseUg, 0);
 }
@@ -51,14 +47,14 @@ function Line({ block, struck }: { block: ScheduledBlock; struck?: boolean }): J
       <td className={`num py-2 pr-3 text-right ${cls}`}>
         {Math.round(block.exposure.breathedMean)}
       </td>
-      <td className={`num py-2 text-right ${cls}`}>{ug(block.exposure.doseUg)}</td>
+      <td className={`num py-2 text-right ${cls}`}>{grouped(block.exposure.doseUg)}</td>
     </tr>
   );
 }
 
-/** The day as a receipt: every block, the air breathed and the dose, with changes marked. */
-export function Ledger({ plan, view = "shifted" }: { plan: AirPlan; view?: DayView }): JSX.Element {
-  const total = view === "usual" ? plan.baseline.total : plan.improved.total;
+/** The shifted day as a receipt: every block, the air breathed and the dose, changes marked. */
+export function Ledger({ plan }: { plan: AirPlan }): JSX.Element {
+  const total = plan.improved.total;
   return (
     // On narrow screens the table scrolls sideways; keyboard users must be able to focus the
     // scroll container to reach it (WCAG 2.1.1, axe scrollable-region-focusable).
@@ -71,10 +67,8 @@ export function Ledger({ plan, view = "shifted" }: { plan: AirPlan; view?: DayVi
       </p>
       <table className="mt-3 w-full min-w-[520px] text-sm">
         <caption className="sr-only">
-          {view === "usual"
-            ? "Your usual day"
-            : "Your shifted day, with changed blocks shown after their crossed-out originals"}
-          : time, activity, PM2.5 breathed and dose inhaled.
+          Your shifted day, with changed blocks shown after their crossed-out originals: time,
+          activity, PM2.5 breathed and dose inhaled.
         </caption>
         <thead>
           <tr className="hint font-semibold border-b border-ink text-left">
@@ -93,7 +87,7 @@ export function Ledger({ plan, view = "shifted" }: { plan: AirPlan; view?: DayVi
           </tr>
         </thead>
         <tbody>
-          {rows(plan, view).map(({ block, was }) => (
+          {rows(plan).map(({ block, was }) => (
             <LedgerRows key={block.id} block={block} was={was} />
           ))}
           <tr className="border-b border-line">
@@ -102,7 +96,7 @@ export function Ledger({ plan, view = "shifted" }: { plan: AirPlan; view?: DayVi
               At home
             </th>
             <td className="py-2 pr-3" />
-            <td className="num py-2 text-right">{ug(homeTotal(plan, view))}</td>
+            <td className="num py-2 text-right">{grouped(homeTotal(plan))}</td>
           </tr>
         </tbody>
         <tfoot>
@@ -110,7 +104,7 @@ export function Ledger({ plan, view = "shifted" }: { plan: AirPlan; view?: DayVi
             <th scope="row" colSpan={3} className="py-3 text-left">
               Total breathed in
             </th>
-            <td className="num py-3 text-right text-lg">{ug(total.doseUg)} µg</td>
+            <td className="num py-3 text-right text-lg">{grouped(total.doseUg)} µg</td>
           </tr>
         </tfoot>
       </table>

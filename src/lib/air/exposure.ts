@@ -10,17 +10,8 @@ import {
 import { MINUTES_PER_HOUR } from "./time";
 
 /** What the person is doing in a block of the day. */
-export const ACTIVITY_KINDS = [
-  "sleep",
-  "home",
-  "exercise",
-  "commute",
-  "work",
-  "school-run",
-  "walk",
-  "cooking",
-] as const;
-export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
+export type ActivityKind =
+  "sleep" | "home" | "exercise" | "commute" | "work" | "school-run" | "walk" | "cooking";
 
 /** One block of the day. Blocks never cross midnight. */
 export interface Activity {
