@@ -29,7 +29,7 @@ export function DayPicker({ dates, selected, busy, onSelect }: DayPickerProps): 
           aria-pressed={date === selected}
           disabled={busy}
           onClick={() => onSelect(date)}
-          className={`data min-h-10 rounded-full px-3 text-sm ${date === selected ? "bg-ink text-paper" : "hover:bg-card"}`}
+          className={`num min-h-10 rounded-full px-3 text-sm ${date === selected ? "bg-ink text-white" : "hover:bg-card"}`}
         >
           {shortDay(date)}
         </button>

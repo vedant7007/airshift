@@ -47,7 +47,7 @@ const SOURCES = [
 export function MethodNotes(): JSX.Element {
   return (
     <section aria-labelledby="method-title" className="border-t border-line pt-8">
-      <h2 id="method-title" className="display text-3xl">
+      <h2 id="method-title" className="text-3xl">
         How AirShift counts
       </h2>
       <p className="mt-2 max-w-3xl">

@@ -27,12 +27,9 @@ const eslintConfig = defineConfig([
     // Full strict accessibility rules on top of the subset Next.js enables.
     rules: {
       ...jsxA11y.flatConfigs.strict.rules,
-      // Tab panels (WAI-ARIA tabs pattern) and scrollable regions must be focusable so keyboard
+      // Scrollable regions must be focusable so keyboard
       // users can reach and scroll their content (WCAG 2.1.1, axe scrollable-region-focusable).
-      "jsx-a11y/no-noninteractive-tabindex": [
-        "error",
-        { roles: ["tabpanel", "region"], tags: ["section"] },
-      ],
+      "jsx-a11y/no-noninteractive-tabindex": ["error", { roles: ["region"], tags: ["section"] }],
     },
   },
   {

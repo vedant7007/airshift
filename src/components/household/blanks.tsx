@@ -1,40 +1,58 @@
 import type { JSX, ReactNode } from "react";
 
-interface BlankBase {
+interface FieldBase {
   id: string;
-  /** Spoken label; the sentence around the blank gives sighted users the same meaning. */
   label: string;
+  hint?: string;
   error?: string;
 }
 
-const errorProps = (id: string, error?: string) => ({
-  "aria-invalid": Boolean(error),
-  "aria-describedby": error ? `${id}-error` : undefined,
-});
+const describedBy = (id: string, hint?: string, error?: string): string | undefined =>
+  [hint ? `${id}-hint` : "", error ? `${id}-error` : ""].filter(Boolean).join(" ") || undefined;
 
-interface SelectBlankProps<T extends string> extends BlankBase {
+function FieldFrame({
+  id,
+  label,
+  hint,
+  error,
+  children,
+}: FieldBase & { children: ReactNode }): JSX.Element {
+  return (
+    <div>
+      <label htmlFor={id} className="label mb-1.5">
+        {label}
+      </label>
+      {children}
+      {hint && (
+        <p id={`${id}-hint`} className="hint mt-1">
+          {hint}
+        </p>
+      )}
+      <FieldError id={id} error={error} />
+    </div>
+  );
+}
+
+interface SelectFieldProps<T extends string> extends FieldBase {
   value: T;
   options: readonly (readonly [T, string])[];
   onChange: (value: T) => void;
 }
 
-/** A dropdown that reads as part of a sentence. */
-export function SelectBlank<T extends string>({
-  id,
-  label,
+/** A labelled dropdown. */
+export function SelectField<T extends string>({
   value,
   options,
   onChange,
-}: SelectBlankProps<T>): JSX.Element {
+  ...frame
+}: SelectFieldProps<T>): JSX.Element {
   return (
-    <>
-      <label htmlFor={id} className="sr-only">
-        {label}
-      </label>
+    <FieldFrame {...frame}>
       <select
-        id={id}
-        className="blank"
+        id={frame.id}
+        className="field"
         value={value}
+        aria-describedby={describedBy(frame.id, frame.hint, frame.error)}
         onChange={(event) => {
           const next = options.find(([option]) => option === event.target.value);
           if (next) onChange(next[0]);
@@ -46,61 +64,59 @@ export function SelectBlank<T extends string>({
           </option>
         ))}
       </select>
-    </>
+    </FieldFrame>
   );
 }
 
-interface InputBlankProps extends BlankBase {
+interface InputFieldProps extends FieldBase {
   value: string;
   type: "time" | "number";
-  width: string;
   min?: number;
   max?: number;
   step?: number;
   onChange: (value: string) => void;
 }
 
-/** A time or number field that reads as part of a sentence. */
-export function InputBlank({
-  id,
-  label,
+/** A labelled time or number field. */
+export function InputField({
   value,
   type,
-  width,
-  error,
   onChange,
-  ...range
-}: InputBlankProps): JSX.Element {
+  min,
+  max,
+  step,
+  ...frame
+}: InputFieldProps): JSX.Element {
   return (
-    <>
-      <label htmlFor={id} className="sr-only">
-        {label}
-      </label>
+    <FieldFrame {...frame}>
       <input
-        id={id}
+        id={frame.id}
         type={type}
         inputMode={type === "number" ? "decimal" : undefined}
-        className={`blank text-center ${width}`}
+        className="field"
         value={value}
+        min={min}
+        max={max}
+        step={step}
+        aria-invalid={Boolean(frame.error)}
+        aria-describedby={describedBy(frame.id, frame.hint, frame.error)}
         onChange={(event) => onChange(event.target.value)}
-        {...range}
-        {...errorProps(id, error)}
       />
-    </>
+    </FieldFrame>
   );
 }
 
-interface ChipProps {
+interface CheckOptionProps {
   id: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
   children: ReactNode;
 }
 
-/** A checkbox styled as a pill. */
-export function Chip({ id, checked, onChange, children }: ChipProps): JSX.Element {
+/** A checkbox shown as a large tappable tile. */
+export function CheckOption({ id, checked, onChange, children }: CheckOptionProps): JSX.Element {
   return (
-    <label htmlFor={id} className="chip cursor-pointer">
+    <label htmlFor={id} className="option">
       <input
         id={id}
         type="checkbox"
@@ -108,17 +124,60 @@ export function Chip({ id, checked, onChange, children }: ChipProps): JSX.Elemen
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}
       />
-      <span aria-hidden="true">{checked ? "✓" : "+"}</span>
+      <span aria-hidden="true" className="tick">
+        {checked ? "✓" : ""}
+      </span>
       {children}
     </label>
   );
 }
 
-/** Inline error under a sentence, referenced by its blank's aria-describedby. */
-export function BlankError({ id, error }: { id: string; error?: string }): JSX.Element | null {
+interface RadioOptionsProps<T extends string> {
+  name: string;
+  legend: string;
+  value: T;
+  options: readonly (readonly [T, string])[];
+  onChange: (value: T) => void;
+}
+
+/** A group of radio tiles with a visible legend. */
+export function RadioOptions<T extends string>({
+  name,
+  legend,
+  value,
+  options,
+  onChange,
+}: RadioOptionsProps<T>): JSX.Element {
+  return (
+    <fieldset>
+      <legend className="label mb-1.5">{legend}</legend>
+      <div className="grid gap-2 sm:grid-cols-3">
+        {options.map(([option, text]) => (
+          <label key={option} htmlFor={`${name}-${option}`} className="option">
+            <input
+              id={`${name}-${option}`}
+              type="radio"
+              name={name}
+              className="sr-only"
+              checked={value === option}
+              onChange={() => onChange(option)}
+            />
+            <span aria-hidden="true" className="tick rounded-full">
+              {value === option ? "●" : ""}
+            </span>
+            {text}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** Inline error under a field, referenced by the field's aria-describedby. */
+export function FieldError({ id, error }: { id: string; error?: string }): JSX.Element | null {
   if (!error) return null;
   return (
-    <p id={`${id}-error`} className="mt-1 text-sm font-medium text-ember">
+    <p id={`${id}-error`} className="mt-1 text-sm font-medium text-alert">
       {error}
     </p>
   );

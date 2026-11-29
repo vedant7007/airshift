@@ -18,23 +18,23 @@ interface CoachingCardProps {
 export function CoachingCard({ coaching, status }: CoachingCardProps): JSX.Element {
   const notice = AI_STATUS_NOTICES[status];
   return (
-    <section aria-labelledby="coach-title" className="slip p-6">
-      <p className="eyebrow flex flex-wrap items-center gap-2">
+    <section aria-labelledby="coach-title" className="card border-l-4 border-l-brand p-6">
+      <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-muted">
         Your briefing
-        <span className="rounded-full border border-ink px-2 py-0.5 tracking-normal normal-case">
+        <span className="rounded-full bg-brand-soft px-2.5 py-0.5 font-medium text-brand">
           {coaching.source === "ai"
             ? `Words by ${coaching.by} · numbers by AirShift`
             : `Written by ${coaching.by}`}
         </span>
       </p>
-      <h2 id="coach-title" className="display mt-3 text-3xl sm:text-4xl">
+      <h2 id="coach-title" className="mt-3 text-3xl sm:text-4xl">
         {coaching.headline}
       </h2>
       <p className="mt-3 text-lg">{coaching.briefing}</p>
       {notice && (
         <p
           role="status"
-          className="mt-4 rounded-xl border border-ember bg-ember-soft p-3 text-sm font-medium text-ink"
+          className="mt-4 rounded-xl border border-alert bg-alert-soft p-3 text-sm font-medium text-ink"
         >
           {notice}
         </p>

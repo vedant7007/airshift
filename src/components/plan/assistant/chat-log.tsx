@@ -2,7 +2,7 @@ import { type JSX, useEffect, useRef } from "react";
 import type { ChatTurn } from "@/lib/air/profile";
 
 const BUBBLE = "max-w-[85%] whitespace-pre-line rounded-2xl px-4 py-2.5";
-const USER_BUBBLE = `${BUBBLE} ml-auto rounded-br-sm bg-ink text-paper`;
+const USER_BUBBLE = `${BUBBLE} ml-auto rounded-br-sm bg-ink text-white`;
 const APP_BUBBLE = `${BUBBLE} rounded-bl-sm border border-line bg-card text-ink`;
 
 interface ChatLogProps {

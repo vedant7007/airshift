@@ -24,14 +24,14 @@ export function ChatComposer({ busy, onAsk }: ChatComposerProps): JSX.Element {
       </label>
       <input
         id="assistant-input"
-        className="slip px-3 py-2 w-full"
+        className="card px-3 py-2 w-full"
         value={draft}
         maxLength={LIMITS.chatMessageMax}
         onChange={(event) => setDraft(event.target.value)}
         placeholder="Ask about this day's air"
         autoComplete="off"
       />
-      <button type="submit" className="btn btn-ink" disabled={busy || draft.trim() === ""}>
+      <button type="submit" className="btn btn-primary" disabled={busy || draft.trim() === ""}>
         Send
       </button>
     </form>

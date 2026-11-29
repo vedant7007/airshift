@@ -8,10 +8,10 @@ function Meter({ change }: { change: Change }): JSX.Element {
   return (
     <div
       aria-hidden="true"
-      className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-ember-soft"
+      className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-alert-soft"
     >
       <div
-        className="h-full rounded-full bg-sky"
+        className="h-full rounded-full bg-brand"
         style={{ width: `${String(Math.max(after, 2))}%` }}
       />
     </div>
@@ -28,8 +28,8 @@ export function ChangesList({
 }): JSX.Element {
   if (changes.length === 0) {
     return (
-      <section aria-labelledby="changes-title" className="slip p-6">
-        <h2 id="changes-title" className="display text-2xl">
+      <section aria-labelledby="changes-title" className="card p-6">
+        <h2 id="changes-title" className="text-2xl">
           Changes
         </h2>
         <p className="mt-2">
@@ -41,7 +41,7 @@ export function ChangesList({
   }
   return (
     <section aria-labelledby="changes-title">
-      <h2 id="changes-title" className="display text-3xl">
+      <h2 id="changes-title" className="text-3xl">
         What to change, and why
       </h2>
       <ol className="mt-4 grid gap-4 md:grid-cols-2">
@@ -50,14 +50,14 @@ export function ChangesList({
           const share =
             change.doseBeforeUg > 0 ? Math.round((saved / change.doseBeforeUg) * 100) : 0;
           return (
-            <li key={change.id} className="slip p-5">
-              <p className="eyebrow">
+            <li key={change.id} className="card p-5">
+              <p className="hint font-semibold">
                 {change.applied ? "In your shifted day" : "Optional upgrade"}
               </p>
               <h3 className="mt-2 text-lg font-semibold">{change.title}</h3>
               <p className="mt-2">{whys[change.id] ?? change.reason}</p>
               <Meter change={change} />
-              <p className="data mt-2 text-sm">
+              <p className="num mt-2 text-sm">
                 {ug(change.doseBeforeUg)} → {ug(change.doseAfterUg)} µg · <strong>−{share}%</strong>
               </p>
             </li>

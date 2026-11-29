@@ -1,6 +1,6 @@
 "use client";
 
-import { type JSX, useId, useState } from "react";
+import { type JSX, useEffect, useId, useRef, useState } from "react";
 import { useCombobox } from "@/hooks/use-combobox";
 import { useGeolocation } from "@/hooks/use-geolocation";
 import { usePlaceSearch } from "@/hooks/use-place-search";
@@ -9,20 +9,19 @@ import { LIMITS } from "@/lib/air/profile";
 
 interface PlaceSearchProps {
   id: string;
+  /** Focus the box on mount, when the visitor has just asked to change place. */
+  focusOnMount?: boolean;
   value: Place | null;
   error?: string;
   onChange: (place: Place | null) => void;
 }
-
-const coords = (place: Place): string =>
-  `${place.latitude.toFixed(2)}°, ${place.longitude.toFixed(2)}°`;
 
 function statusText(
   value: Place | null,
   search: ReturnType<typeof usePlaceSearch>,
   query: string,
 ): string {
-  if (value) return `Using ${value.name} (${coords(value)}).`;
+  if (value) return `Using ${value.name}.`;
   if (search.loading) return "Searching…";
   if (search.error) return search.error;
   if (query.trim().length >= LIMITS.placeQueryMin && search.results.length === 0) {
@@ -35,7 +34,13 @@ function statusText(
  * Place picker following the WAI-ARIA combobox pattern: type to search, arrow keys to move,
  * Enter to choose, Escape to close. "Use my location" asks the browser for coordinates.
  */
-export function PlaceSearch({ id, value, error, onChange }: PlaceSearchProps): JSX.Element {
+export function PlaceSearch({
+  id,
+  focusOnMount = false,
+  value,
+  error,
+  onChange,
+}: PlaceSearchProps): JSX.Element {
   const [query, setQuery] = useState(value?.name ?? "");
   const [typing, setTyping] = useState(false);
   const search = usePlaceSearch(typing ? query : "");
@@ -45,14 +50,19 @@ export function PlaceSearch({ id, value, error, onChange }: PlaceSearchProps): J
     setTyping(false);
   };
   const box = useCombobox(search.results, choose);
-  const geo = useGeolocation(choose);
   const listId = useId();
   const statusId = useId();
   const expanded = box.open && search.results.length > 0;
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Focus only follows an explicit "Change location" click, never a page load.
+  useEffect(() => {
+    if (focusOnMount) inputRef.current?.focus();
+  }, [focusOnMount]);
 
   return (
     <div className="relative">
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="flex flex-col gap-2 sm:flex-row">
         <input
           id={id}
           type="text"
@@ -68,8 +78,9 @@ export function PlaceSearch({ id, value, error, onChange }: PlaceSearchProps): J
           autoComplete="off"
           spellCheck={false}
           maxLength={LIMITS.placeQueryMax}
-          placeholder="Delhi, Lahore, Beijing…"
-          className="blank min-w-0 flex-1 text-2xl sm:text-3xl"
+          ref={inputRef}
+          placeholder="Search a city, e.g. Delhi, Lahore, Hyderabad"
+          className="field min-w-0 flex-1"
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
@@ -81,14 +92,7 @@ export function PlaceSearch({ id, value, error, onChange }: PlaceSearchProps): J
           onKeyDown={box.onKeyDown}
           onBlur={() => setTimeout(() => box.setOpen(false), 150)}
         />
-        <button
-          type="button"
-          className="btn btn-line text-sm"
-          onClick={geo.locate}
-          disabled={geo.locating}
-        >
-          {geo.locating ? "Locating…" : "Use my location"}
-        </button>
+        <LocateButton onPlace={choose} />
       </div>
       <PlaceOptions
         id={listId}
@@ -99,7 +103,6 @@ export function PlaceSearch({ id, value, error, onChange }: PlaceSearchProps): J
       />
       <p id={statusId} className="mt-2 min-h-5 text-sm text-muted" aria-live="polite">
         {statusText(value, search, query)}
-        {geo.error && <span className="text-ember"> {geo.error}</span>}
       </p>
     </div>
   );
@@ -120,7 +123,7 @@ function PlaceOptions({ id, places, active, hidden, onChoose }: PlaceOptionsProp
       role="listbox"
       aria-label="Matching places"
       hidden={hidden}
-      className="slip absolute z-30 mt-2 max-h-72 w-full overflow-auto p-1"
+      className="card absolute z-30 mt-2 max-h-72 w-full overflow-auto p-1 shadow-lg"
     >
       {places.map((place, index) => (
         <div
@@ -129,7 +132,7 @@ function PlaceOptions({ id, places, active, hidden, onChoose }: PlaceOptionsProp
           role="option"
           tabIndex={-1}
           aria-selected={index === active}
-          className={`cursor-pointer rounded-lg px-3 py-2.5 ${index === active ? "bg-ink text-paper" : "hover:bg-paper"}`}
+          className={`cursor-pointer rounded-lg px-3 py-2.5 ${index === active ? "bg-ink text-white" : "hover:bg-page"}`}
           onMouseDown={(event) => {
             event.preventDefault();
             onChoose(place);
@@ -138,6 +141,44 @@ function PlaceOptions({ id, places, active, hidden, onChoose }: PlaceOptionsProp
           {place.name}
         </div>
       ))}
+    </div>
+  );
+}
+
+/** Location pin. Decorative: the button text names the action. */
+export function PinIcon(): JSX.Element {
+  return (
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none">
+      <path
+        d="M12 21s-7-6.2-7-11.5a7 7 0 1 1 14 0C19 14.8 12 21 12 21Z"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <circle cx="12" cy="9.5" r="2.5" stroke="currentColor" strokeWidth="2" />
+    </svg>
+  );
+}
+
+/** Asks the device for its position and names the town it is in. */
+function LocateButton({ onPlace }: { onPlace: (place: Place) => void }): JSX.Element {
+  const geo = useGeolocation(onPlace);
+  return (
+    <div className="flex shrink-0 flex-col">
+      <button
+        type="button"
+        className="btn btn-outline"
+        onClick={geo.locate}
+        disabled={geo.locating}
+      >
+        <PinIcon />
+        {geo.locating ? "Finding you…" : "Use my location"}
+      </button>
+      {geo.error && (
+        <p role="alert" className="mt-1 max-w-56 text-sm text-alert">
+          {geo.error}
+        </p>
+      )}
     </div>
   );
 }

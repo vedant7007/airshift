@@ -24,10 +24,13 @@ export function AssistantChat({ household }: AssistantChatProps): JSX.Element {
   };
 
   return (
-    <section aria-labelledby="assistant-heading" className="slip p-6">
-      <h2 id="assistant-heading" className="display text-3xl">
+    <section aria-labelledby="assistant-heading" className="card p-6">
+      <h2 id="assistant-heading" className="text-3xl">
         Ask AirShift
       </h2>
+      <p className="mt-1 inline-flex rounded-full bg-brand-soft px-2.5 py-0.5 text-sm font-medium text-brand">
+        AI assistant, grounded in your plan
+      </p>
       <p className="text-muted">
         Ask about timing, children, masks, purifiers or a cleaner commute. Answers use your
         plan&rsquo;s numbers.
@@ -42,7 +45,7 @@ export function AssistantChat({ household }: AssistantChatProps): JSX.Element {
               key={suggestion}
               type="button"
               onClick={() => ask(suggestion)}
-              className="chip text-left text-sm hover:bg-card"
+              className="min-h-11 rounded-full border border-line bg-page px-4 py-2 text-left text-sm font-medium hover:border-ink"
             >
               {suggestion}
             </button>
@@ -53,14 +56,14 @@ export function AssistantChat({ household }: AssistantChatProps): JSX.Element {
       {notice !== "" && (
         <p
           role="status"
-          className="mt-3 rounded-xl border border-ember bg-ember-soft p-3 text-sm font-medium"
+          className="mt-3 rounded-xl border border-alert bg-alert-soft p-3 text-sm font-medium"
         >
           {notice}
         </p>
       )}
 
       {error !== "" && (
-        <p role="alert" className="mt-3 font-medium text-ember">
+        <p role="alert" className="mt-3 font-medium text-alert">
           {error}
         </p>
       )}

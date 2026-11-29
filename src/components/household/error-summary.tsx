@@ -15,9 +15,9 @@ export function ErrorSummary({ entries, ref }: ErrorSummaryProps): JSX.Element |
       tabIndex={-1}
       role="alert"
       aria-labelledby="error-summary-title"
-      className="rounded-xl border-2 border-ember bg-ember-soft p-4"
+      className="rounded-xl border-2 border-alert bg-alert-soft p-4"
     >
-      <h2 id="error-summary-title" className="font-semibold text-ember">
+      <h2 id="error-summary-title" className="font-semibold text-alert">
         {entries.length === 1
           ? "One detail needs fixing"
           : `${String(entries.length)} details need fixing`}
@@ -25,7 +25,7 @@ export function ErrorSummary({ entries, ref }: ErrorSummaryProps): JSX.Element |
       <ul className="mt-2 list-disc pl-5">
         {entries.map(([key, message]) => (
           <li key={key}>
-            <a className="font-medium text-ember underline" href={`#${fieldId(key)}`}>
+            <a className="font-medium text-alert underline" href={`#${fieldId(key)}`}>
               {message}
             </a>
           </li>

@@ -20,12 +20,12 @@ export const BAND_TEXT: Record<Band, string> = {
   severe: "#ffffff",
 };
 
-/**
- * Haze strength for the page fog, from 0.08 (clean) to 0.62 (severe), scaled on a log curve
- * so the difference between 50 and 150 µg/m³ is as visible as between 150 and 450.
- * @param pm25 - concentration in µg/m³.
- */
-export function hazeOpacity(pm25: number): number {
-  const scaled = Math.log10(Math.max(pm25, 5) / 5) / Math.log10(500 / 5);
-  return Math.round((0.08 + Math.min(Math.max(scaled, 0), 1) * 0.54) * 100) / 100;
-}
+/** Light tint of each band for card backgrounds; ink text on every tint meets WCAG AA. */
+export const BAND_SOFT: Record<Band, string> = {
+  good: "#dcefe9",
+  satisfactory: "#e9f0d8",
+  moderate: "#fbefcf",
+  poor: "#fbe2d1",
+  "very-poor": "#f5d8d8",
+  severe: "#ecdce8",
+};

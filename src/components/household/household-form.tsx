@@ -4,27 +4,30 @@ import { type JSX, type SubmitEvent, useEffect, useRef, useState } from "react";
 import {
   DEFAULT_FORM,
   type FormState,
-  fieldId,
   orderedErrors,
   toFormState,
   validateForm,
 } from "@/lib/air/form";
-import type { Household } from "@/lib/air/profile";
+import type { Household, Place } from "@/lib/air/profile";
 import { ErrorSummary } from "./error-summary";
 import { DaySection, HomeSection } from "./home-section";
-import { PlaceSearch } from "./place-search";
-import { type SectionProps, type Update, WhoSection } from "./sections";
+import { type Update, WhoSection } from "./sections";
 
 interface HouseholdFormProps {
   initial: Household | null;
+  /** The place chosen in the location picker; the form plans for it. */
+  place: Place | null;
+  editing: boolean;
   busy: boolean;
   serverErrors: Record<string, string>;
   onSubmit: (household: Household) => void;
 }
 
-/** The household, written as sentences with blanks. Validates with the server's schema. */
+/** The household's usual day, in three short steps. Validates with the server's schema. */
 export function HouseholdForm({
   initial,
+  place,
+  editing,
   busy,
   serverErrors,
   onSubmit,
@@ -45,7 +48,7 @@ export function HouseholdForm({
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>): void {
     event.preventDefault();
-    const result = validateForm(form);
+    const result = validateForm({ ...form, place });
     setClientErrors(result.ok ? {} : result.errors);
     if (result.ok) {
       onSubmit(initial?.date ? { ...result.household, date: initial.date } : result.household);
@@ -59,55 +62,43 @@ export function HouseholdForm({
       noValidate
       aria-labelledby="form-title"
       aria-busy={busy}
-      className="mx-auto max-w-4xl space-y-12 px-5 pb-20"
+      className="mx-auto max-w-6xl scroll-mt-20 px-5 pb-20"
     >
-      <h2 id="form-title" className="sr-only">
-        Your household
-      </h2>
-      <ErrorSummary
-        ref={summaryRef}
-        entries={orderedErrors({ ...serverErrors, ...clientErrors })}
-      />
-      <PlaceField form={form} errors={errors} update={update} />
-      <WhoSection form={form} errors={errors} update={update} />
-      <DaySection form={form} errors={errors} update={update} />
-      <HomeSection form={form} errors={errors} update={update} />
-      <SubmitBar busy={busy} />
+      <div className="card grid gap-8 p-5 sm:p-8">
+        <div>
+          <h2 id="form-title" className="text-3xl">
+            {editing ? "Edit your usual day" : "Tell us about a usual day"}
+          </h2>
+          <p className="mt-2 max-w-2xl text-muted">
+            {place
+              ? `AirShift will plan it around the forecast for ${place.name.split(",")[0]}.`
+              : "Choose your city above first, then fill this in."}{" "}
+            The answers stay in this browser.
+          </p>
+        </div>
+        <ErrorSummary
+          ref={summaryRef}
+          entries={orderedErrors({ ...serverErrors, ...clientErrors })}
+        />
+        <WhoSection form={form} errors={errors} update={update} />
+        <DaySection form={form} errors={errors} update={update} />
+        <HomeSection form={form} errors={errors} update={update} />
+        <SubmitBar busy={busy} />
+      </div>
     </form>
-  );
-}
-
-function PlaceField({ form, errors, update }: SectionProps): JSX.Element {
-  return (
-    <div>
-      <label htmlFor={fieldId("place")} className="eyebrow mb-3 block">
-        00 · Where are you breathing?
-      </label>
-      <PlaceSearch
-        id={fieldId("place")}
-        value={form.place}
-        error={errors.place}
-        onChange={(place) => update("place", place)}
-      />
-      {errors.place && (
-        <p id={`${fieldId("place")}-error`} className="text-sm font-medium text-ember">
-          {errors.place}
-        </p>
-      )}
-    </div>
   );
 }
 
 function SubmitBar({ busy }: { busy: boolean }): JSX.Element {
   return (
     <div className="flex flex-wrap items-center gap-4 border-t border-line pt-6">
-      <button type="submit" className="btn btn-ink text-lg" disabled={busy}>
-        {busy ? "Reading the air…" : "Read my air →"}
+      <button type="submit" className="btn btn-brand px-6 text-lg" disabled={busy}>
+        {busy ? "Planning your day…" : "Plan my cleaner day"}
       </button>
       <p className="text-sm text-muted" aria-live="polite">
         {busy
           ? "Fetching the live forecast and planning your day."
-          : "Nothing is stored on our server."}
+          : "Takes a few seconds. Nothing is stored on our server."}
       </p>
     </div>
   );

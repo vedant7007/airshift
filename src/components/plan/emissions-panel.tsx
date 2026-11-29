@@ -29,13 +29,13 @@ function Bar({
         {MODE_LABELS[option.mode]}
         {current && <span className="sr-only"> (your commute)</span>}
       </span>
-      <span aria-hidden="true" className="h-3 overflow-hidden rounded-full bg-card">
+      <span aria-hidden="true" className="h-3 overflow-hidden rounded-full bg-page">
         <span
-          className={`block h-full rounded-full ${current ? "bg-ember" : "bg-sky"}`}
+          className={`block h-full rounded-full ${current ? "bg-alert" : "bg-brand"}`}
           style={{ width: `${String(width)}%` }}
         />
       </span>
-      <span className="data text-sm">{kg(option.yearlyKg)} kg</span>
+      <span className="num text-sm">{kg(option.yearlyKg)} kg</span>
     </li>
   );
 }
@@ -46,8 +46,8 @@ export function EmissionsPanel({ report }: { report: EmissionsReport }): JSX.Ele
   const max = Math.max(...options.map((option) => option.yearlyKg));
   const best = report.alternatives[0];
   return (
-    <section aria-labelledby="emissions-title" className="slip p-6">
-      <h2 id="emissions-title" className="display text-3xl">
+    <section aria-labelledby="emissions-title" className="card p-6">
+      <h2 id="emissions-title" className="text-3xl">
         Your commute&rsquo;s smoke
       </h2>
       <p className="mt-1 text-muted">
@@ -67,7 +67,7 @@ export function EmissionsPanel({ report }: { report: EmissionsReport }): JSX.Ele
       {best ? (
         <p className="mt-5 text-lg">
           Switching to <strong>{MODE_LABELS[best.mode].toLowerCase()}</strong> saves{" "}
-          <span className="data font-medium">{kg(best.savedYearlyKg)} kg</span> CO₂e a year.
+          <span className="num font-medium">{kg(best.savedYearlyKg)} kg</span> CO₂e a year.
         </p>
       ) : (
         <p className="mt-5 text-lg">
