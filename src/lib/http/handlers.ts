@@ -6,8 +6,9 @@ import type { TextModel } from "@/lib/ai/model";
 import { completeDates, dayProfile, localNow, pickDate } from "@/lib/air/forecast";
 import { buildPlan, type AirPlan } from "@/lib/air/plan";
 import { assistantRequestSchema, type Household, householdSchema, LIMITS } from "@/lib/air/profile";
-import { fetchForecast, ProviderError, searchPlaces } from "@/lib/air/provider";
+import { fetchForecast, ProviderError, reversePlace, searchPlaces } from "@/lib/air/provider";
 import {
+  airRateLimiter,
   chatRateLimiter,
   placesRateLimiter,
   planRateLimiter,
@@ -20,6 +21,7 @@ export interface HandlerDeps {
   model?: () => TextModel | null;
   forecast?: typeof fetchForecast;
   places?: typeof searchPlaces;
+  reverse?: typeof reversePlace;
   now?: () => Date;
   limiter?: SlidingWindowRateLimiter;
 }
@@ -140,5 +142,78 @@ export function createPlacesHandler({
     } catch (error) {
       return providerFailure(error);
     }
+  };
+}
+
+/** Reads ?lat= and ?lon= as finite, in-range coordinates. */
+export function parseCoordinates(url: string): { latitude: number; longitude: number } | null {
+  const params = new URL(url).searchParams;
+  const read = (key: string, limit: number): number | null => {
+    const raw = params.get(key);
+    if (raw === null || raw.trim() === "" || raw.length > 20) return null;
+    const value = Number(raw);
+    return Number.isFinite(value) && Math.abs(value) <= limit ? value : null;
+  };
+  const latitude = read("lat", 90);
+  const longitude = read("lon", 180);
+  return latitude === null || longitude === null ? null : { latitude, longitude };
+}
+
+const badCoordinates = (): NextResponse =>
+  errorResponse(
+    HTTP_STATUS.unprocessable,
+    "validation_failed",
+    "Send lat between -90 and 90 and lon between -180 and 180.",
+  );
+
+/** GET /api/air?lat=&lon=: the air right now and today's 24 hourly PM2.5 values. No AI. */
+export function createAirHandler({
+  forecast = fetchForecast,
+  now = () => new Date(),
+  limiter = airRateLimiter,
+}: HandlerDeps) {
+  return async function GET(request: Request): Promise<NextResponse> {
+    const rejected = guardRequest(request, limiter);
+    if (rejected) return rejected;
+    const point = parseCoordinates(request.url);
+    if (!point) return badCoordinates();
+    let data;
+    try {
+      data = await forecast(point.latitude, point.longitude);
+    } catch (error) {
+      return providerFailure(error);
+    }
+    const local = localNow(data.timezone, now());
+    const dates = completeDates(data);
+    const date = dates.includes(local.date) ? local.date : dates[0];
+    const hourly = date === undefined ? null : dayProfile(data, date);
+    if (date === undefined || hourly === null) {
+      return errorResponse(
+        HTTP_STATUS.badGateway,
+        "forecast_incomplete",
+        "No complete forecast day is available for this place yet.",
+      );
+    }
+    return okResponse({
+      date,
+      hour: date === local.date ? local.hour : null,
+      hourly,
+      timezone: data.timezone,
+      current: data.current ? { pm25: data.current.pm25, usAqi: data.current.usAqi } : null,
+    });
+  };
+}
+
+/** GET /api/places/reverse?lat=&lon=: the town or city at a point, for "Use my location". */
+export function createReverseHandler({
+  reverse = reversePlace,
+  limiter = airRateLimiter,
+}: HandlerDeps) {
+  return async function GET(request: Request): Promise<NextResponse> {
+    const rejected = guardRequest(request, limiter);
+    if (rejected) return rejected;
+    const point = parseCoordinates(request.url);
+    if (!point) return badCoordinates();
+    return okResponse({ place: await reverse(point.latitude, point.longitude) });
   };
 }

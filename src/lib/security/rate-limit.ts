@@ -87,6 +87,12 @@ export const placesRateLimiter = new SlidingWindowRateLimiter(
   MINUTE_MS,
 );
 
+/** Live air and reverse lookups load once per place: 30 per minute per client. */
+export const airRateLimiter = new SlidingWindowRateLimiter(
+  limitFromEnv("AIR_RATE_LIMIT", 30),
+  MINUTE_MS,
+);
+
 /**
  * Picks a client identifier. Platform-set headers are preferred because a client cannot
  * forge them; the first X-Forwarded-For entry is client-controlled and only a fallback.

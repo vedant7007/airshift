@@ -30,6 +30,7 @@ export default defineConfig({
       PLAN_RATE_LIMIT: "1000",
       CHAT_RATE_LIMIT: "1000",
       PLACES_RATE_LIMIT: "1000",
+      AIR_RATE_LIMIT: "1000",
       AIR_SAMPLE_MODE: "1",
     },
   },

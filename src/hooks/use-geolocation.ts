@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Place } from "@/lib/air/profile";
+import { nameLocation } from "@/lib/client/api";
 
 /** Coordinates are rounded to 4 decimals (about 10 m); finer detail is never needed or sent. */
 const PRECISION = 1e4;
@@ -13,7 +14,7 @@ export interface Geolocation {
 }
 
 /**
- * Asks the browser for the user's position once, on demand.
+ * Asks the browser for the user's position once, on demand, then names the town it is in.
  * @param onPlace - receives the position as a place.
  */
 export function useGeolocation(onPlace: (place: Place) => void): Geolocation {
@@ -29,12 +30,18 @@ export function useGeolocation(onPlace: (place: Place) => void): Geolocation {
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        setLocating(false);
-        onPlace({
-          name: "My location",
-          latitude: Math.round(position.coords.latitude * PRECISION) / PRECISION,
-          longitude: Math.round(position.coords.longitude * PRECISION) / PRECISION,
-        });
+        const latitude = Math.round(position.coords.latitude * PRECISION) / PRECISION;
+        const longitude = Math.round(position.coords.longitude * PRECISION) / PRECISION;
+        // Name the town so the page says "Hyderabad, Telangana, India", not raw coordinates.
+        nameLocation(latitude, longitude)
+          .catch(() => ({ name: "Your location", latitude, longitude }))
+          .then((place) => {
+            setLocating(false);
+            onPlace(place);
+          })
+          .catch(() => {
+            setLocating(false);
+          });
       },
       () => {
         setLocating(false);

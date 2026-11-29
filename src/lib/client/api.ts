@@ -115,3 +115,51 @@ export async function findPlaces(query: string, signal?: AbortSignal): Promise<P
   const response = await fetch(`/api/places?q=${encodeURIComponent(query)}`, { signal });
   return (await readResponse(response, placesSchema)).places;
 }
+
+/** What /api/air returns: the air now and one day of hourly PM2.5, for the live card. */
+export const airResponseSchema = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  /** Local hour now, or null when the day shown is not today. */
+  hour: z.number().int().min(0).max(23).nullable(),
+  hourly: z.array(z.number().min(0).max(5_000)).length(24),
+  timezone: z.string(),
+  current: z.object({ pm25: z.number().min(0), usAqi: z.number().nullable() }).nullable(),
+});
+export type AirResponse = z.output<typeof airResponseSchema>;
+
+const coordinateQuery = (latitude: number, longitude: number): string =>
+  `lat=${latitude.toFixed(4)}&lon=${longitude.toFixed(4)}`;
+
+/**
+ * Live air for a place: the reading now and today's hourly forecast.
+ * @param place - where.
+ * @param signal - cancellation signal.
+ */
+export async function fetchAir(
+  place: Pick<Place, "latitude" | "longitude">,
+  signal?: AbortSignal,
+): Promise<AirResponse> {
+  const response = await fetch(`/api/air?${coordinateQuery(place.latitude, place.longitude)}`, {
+    signal,
+  });
+  return readResponse(response, airResponseSchema);
+}
+
+const reverseSchema = z.object({ place: placeSchema });
+
+/**
+ * Names the town or city at a point.
+ * @param latitude - decimal degrees.
+ * @param longitude - decimal degrees.
+ * @param signal - cancellation signal.
+ */
+export async function nameLocation(
+  latitude: number,
+  longitude: number,
+  signal?: AbortSignal,
+): Promise<Place> {
+  const response = await fetch(`/api/places/reverse?${coordinateQuery(latitude, longitude)}`, {
+    signal,
+  });
+  return (await readResponse(response, reverseSchema)).place;
+}
