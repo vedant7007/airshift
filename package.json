@@ -34,7 +34,7 @@
     "e2e": "playwright test",
     "lint:dup": "jscpd",
     "lint:unused": "knip",
-    "prepare": "husky || true"
+    "prepare": "husky"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.14.0",
