@@ -1,6 +1,6 @@
 # AirShift · shift your day to cleaner air
 
-**AirShift** is a GenAI assistant that helps families get through winter smog. It reads the live hourly PM2.5 forecast for your place, then re-times your day around it: the workout, the walk, the commute, when the windows open. It tailors indoor air hacks and low-emission choices to your home and lifestyle, and shows exactly how much smoke each choice keeps out of your lungs.
+**AirShift** tells families when the air is safe to step out. Open it and it shows the air right now where you are, plus the best and worst hours today. Describe a usual day and it re-times that day around the hourly PM2.5 forecast: the workout, the walk, the commute, when the windows open. It tailors indoor air fixes and low-emission choices to your home and lifestyle, shows how much smoke each choice keeps out of your lungs, and Claude explains it all in plain words.
 
 **Live:** https://airshift-app.vercel.app · **Challenge:** PromptWars Virtual, Challenge 6, Urban Air Quality Assistant
 
@@ -8,20 +8,20 @@
 
 ## What it does
 
-| The challenge asks for                                                        | AirShift                                                                                                                                                                                                                                     |
-| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Help families and communities navigate severe winter smog and urban pollution | Live Copernicus CAMS forecast for any city, hour by hour, in India's NAQI bands, against the WHO guideline                                                                                                                                   |
-| Low-emission daily routines                                                   | Commute emissions by mode (kg CO₂e a year), the best realistic switch, carpool sharing, and community actions (no open burning, no idling)                                                                                                   |
-| Indoor air quality hacks                                                      | When to air the home (the cleanest hour), purifier sizing and use, a DIY box-fan cleaner, cooking and incense smoke, wet cleaning, masks that seal                                                                                           |
-| Tailored to location and lifestyle                                            | A "fill in the sentence" household form: who breathes (children, older adults, asthma, heart, pregnancy), workout, commute (mode, distance, hours, flexibility, weekdays), windows, purifier, cooking fuel, free-text notes for the AI coach |
-| Clearly explaining the direct impact of choices                               | Every change shows µg of PM2.5 before and after, the % saved, a cigarette equivalent and a plain reason with the forecast numbers behind it. The Breath Ledger crosses out the old line and writes the new one                               |
+| The challenge asks for                                                        | AirShift                                                                                                                                                                                                                                                                                                                                                                         |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Help families and communities navigate severe winter smog and urban pollution | Live Copernicus CAMS forecast for any city, hour by hour, in India's NAQI bands, against the WHO guideline                                                                                                                                                                                                                                                                       |
+| Low-emission daily routines                                                   | Commute emissions by mode (kg CO₂e a year), the best realistic switch, carpool sharing, and community actions (no open burning, no idling)                                                                                                                                                                                                                                       |
+| Indoor air quality hacks                                                      | When to air the home (the cleanest hour), purifier sizing and use, a DIY box-fan cleaner, cooking and incense smoke, wet cleaning, masks that seal                                                                                                                                                                                                                               |
+| Tailored to location and lifestyle                                            | Location first: a city guess from the network, one-tap "Use my location" (named via OpenStreetMap), or search, changeable on the plan too. Then a three-step household form: who breathes (children, older adults, asthma, heart, pregnancy), workout, commute (mode, distance, hours, flexibility, weekdays), windows, purifier, cooking fuel, free-text notes for the AI coach |
+| Clearly explaining the direct impact of choices                               | Every change shows µg of PM2.5 before and after, the % saved, a cigarette equivalent and a plain reason with the forecast numbers behind it. A before-and-after timeline and a ledger that crosses out the old line                                                                                                                                                              |
 
 ## Signature ideas
 
-- **The Smog Clock.** A 24-hour dial: the outer ring is each hour's PM2.5, coloured by band; the inner ring is your day. Switch from "Your usual day" to "Your shifted day" and the workout arc slides into the afternoon dip.
-- **Living haze.** A drifting fog over the page whose density follows the real air, and which thins by exactly the share of smoke your new plan removes.
+- **Air right now, before any typing.** The landing page guesses your city from the network (Vercel's city headers, never stored), shows the live reading, what it means for a family, and the cleanest and dirtiest hours today.
+- **Before and after on one timeline.** Your usual day and your shifted day sit on the same 24-hour axis under the hourly smog bars, so you can see the workout move out of the dirty morning.
+- **Three answers first.** The plan opens with the air that day, the best time to be outside, and how much less you breathe in.
 - **The number guard.** The AI writes the words; the engine owns every figure. Any generated sentence with a number the engine did not compute is thrown away.
-- **Sentences, not forms.** "I commute 8 km by two-wheeler, leaving at 09:00…" with accessible blanks.
 
 ## How it works
 
@@ -41,7 +41,7 @@ Open-Meteo (CAMS) ─▶ forecast day ─▶ engine (dose model, optimiser, tips
 - **Security:** nonce CSP with `strict-dynamic`, HSTS preload, COOP/CORP, strict Permissions-Policy, same-origin checks, per-client rate limits on every route, body caps, prompt-injection fencing, the number guard, Zod everywhere, `server-only` secrets, CodeQL and Dependabot. See [SECURITY.md](SECURITY.md).
 - **Efficiency:** forecast cache (15 min, coordinates rounded to about 1 km), place cache (24 h), coaching cache, debounced search with cancellation, the plan recomputed locally from 24 numbers instead of shipping a large payload, self-hosted fonts.
 - **Testing:** unit, API and component suites with coverage thresholds enforced (`npm run test:coverage`), plus Playwright end-to-end tests on desktop and mobile in a network-free sample mode, with axe accessibility scans.
-- **Accessibility:** WCAG 2.1 AA: semantic landmarks, skip link, WAI-ARIA combobox, labelled sentence blanks, error summary with focus and links, focus moved to results, live regions for chat, the Smog Clock described in text with an hour-by-hour table, colour never used alone, reduced-motion support, AA contrast checked for every pairing.
+- **Accessibility:** WCAG 2.1 AA: semantic landmarks, skip link, WAI-ARIA combobox, labelled fields with visible labels, error summary with focus and links, focus moved to results, live regions for chat, charts described in text, timeline blocks read as lists, an hour-by-hour table, colour never used alone, reduced-motion support, AA contrast checked for every pairing.
 
 ## Run it
 
@@ -58,12 +58,12 @@ Without a key everything still works: the engine writes the briefing and answers
 
 ```
 src/lib/air/       engine: science.ts (cited constants), categories, forecast, exposure, day,
-                   optimize, plan, emissions, hacks, clock geometry, form, provider (server)
+                   optimize, plan, emissions, hacks, windows, form, provider (server)
 src/lib/ai/        Claude and Gemini clients, provider registry, daily budget, facts, prompts,
                    coach, assistant, number guard, cache
 src/lib/http/      request pipeline and injectable route handlers
 src/lib/security/  CSP and headers, rate limiter, prompt-injection defence
-src/components/    hero, household (sentence form), plan (clock, ledger, changes, tips, chat)
+src/components/    landing, air (live card, hour strip), location, household form, plan
 tests/             unit, api and component tests, real Delhi forecast fixture
 e2e/               Playwright journeys, keyboard, axe and security headers
 docs/              ARCHITECTURE.md, SCIENCE.md, adr/
