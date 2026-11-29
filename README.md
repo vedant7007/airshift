@@ -7,7 +7,7 @@
 
 **AirShift** tells families when the air is safe to step out. Open it and it shows the air right now where you are, plus the best and worst hours today. Describe a usual day and it re-times that day around the hourly PM2.5 forecast: the workout, the walk, the commute, when the windows open. It tailors indoor air fixes and low-emission choices to your home and lifestyle, shows how much smoke each choice keeps out of your lungs, and Claude explains it all in plain words.
 
-**Live:** https://airshift-app.vercel.app · **Challenge:** PromptWars Virtual, Challenge 6, Urban Air Quality Assistant
+**Live:** https://airshift-app.vercel.app · **Demo video:** https://youtu.be/ls7b0Jspc6A · **Challenge:** PromptWars Virtual, Challenge 6, Urban Air Quality Assistant
 
 > A Delhi family's Sunday on the real 29 Nov 2026 forecast: the usual day breathes in **1,372 µg** of PM2.5. The shifted day, with the same routine, breathes in **732 µg**. That is 47% less, about 3.5 cigarettes' worth of smoke.
 
