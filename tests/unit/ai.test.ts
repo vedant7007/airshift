@@ -55,6 +55,8 @@ describe("facts", () => {
     expect(facts[1]).toMatch(
       /Average PM2.5 on [A-Z][a-z]+day: 173 µg\/m³, 11.6 times the WHO daily guideline/,
     );
+    expect(facts[3]).toMatch(/^Hourly PM2\.5 forecast on [A-Z][a-z]+day: 12 AM \d+, 1 AM \d+/);
+    expect(facts[3]?.split(", ")).toHaveLength(24);
     expect(facts.some((fact) => fact.startsWith("Change retime-exercise (in the plan)"))).toBe(
       true,
     );
